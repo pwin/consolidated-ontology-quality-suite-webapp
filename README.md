@@ -62,7 +62,7 @@ flowchart LR
     subgraph Local["In-process checks engine (no external runtime)"]
         HOLOS["HOLOS store · semops-wasm-node (Rust→WASM)\nSPARQL CONSTRUCT checks\n+ live triplify preview"]
         SHACL["SHACL engine · semops-wasm-node (Rust→WASM)\nSHACL-SPARQL, incl. sh:target"]
-        EYE["eyereasoner (EYE, WASM)\nOWL2-RL-ish inference\n+ contradiction detection"]
+        RL["OWL 2 RL closure · semops-wasm-node (HOLOS)\ninference + contradiction detection"]
         GUIDE["Modelling guidance\nMDL-001/002/003\n(gist-informed)"]
         REPAIR["Quick Fix repair engine\nSPARQL Update templates\n+ project standards"]
     end
@@ -83,9 +83,10 @@ flowchart LR
 ```
 
 Everything in **Local** and **Views** runs with zero external runtime
-dependency — HOLOS and the SHACL engine (both in `semops-wasm-node`, the
-WebAssembly build of [SemOps System](https://github.com/pwin/SemopsSystem)) and
-`eyereasoner` are all WASM/pure-JS. The Python CLI is detected via
+dependency — HOLOS, the SHACL engine and the OWL 2 RL closure all come from
+`semops-wasm-node`, the WebAssembly build of
+[SemOps System](https://github.com/pwin/SemopsSystem), and the rest is
+WASM/pure-JS. The Python CLI is detected via
 `ontologySuite.pythonCliPath` (or PATH) and only used for the "Deep
 Validation" and "Full Triplify" commands, degrading gracefully if absent.
 
@@ -170,8 +171,9 @@ Validation" and "Full Triplify" commands, degrading gracefully if absent.
 - *Run Local Checks*: the registry's 44 SPARQL checks — `registry.sparqlFiles`,
   the 46 `.rq` files less the `tarql/` pair excluded by
   `SUBJECT_SPECIFIC_DIRS` — of which 21 are *also* written as SHACL-SPARQL
-  shapes and run both ways, those 21 living in 6 shape files. Plus OWL2-RL-ish
-  inference/consistency, gist-informed modelling guidance, a closed-world
+  shapes and run both ways, those 21 living in 6 shape files. Plus the OWL 2 RL
+  closure's contradictions (`REA-001` to `REA-006`, including those only
+  inference shows), gist-informed modelling guidance, a closed-world
   vocabulary check (`VOC-001`, see below), and this project's
   own [minimum-required-content rules](#project-rules-minimum-required-content) —
   merged into one Problems-panel view, entirely in-process.
@@ -251,14 +253,15 @@ Validation" and "Full Triplify" commands, degrading gracefully if absent.
   the document still appears as a leaf (so you can see *that* it's used),
   but none of *its own* further connections from the imported ontology are
   pulled in. Plus a layout-direction dropdown (`LR`/`RL`/`TB`/`BT`).
-- **Show inferred (reasoner closure)** — runs the same EYE reasoner as
-  *Run Local Checks* against the current neighborhood and overlays whatever
-  additional triples it derives (e.g. a subclass-chain-entailed `rdf:type`)
-  as dashed purple edges, alongside the asserted graph's normal solid
-  edges. The reasoner's own internal bookkeeping triples (used to explain
-  `REA-DISJOINT`/`REA-SAMEDIFF` findings) are filtered out first, so only
-  genuine domain-level inferences are shown. Computed once per panel and
-  cached — later toggles/redraws don't re-run the reasoner.
+- **Show inferred (reasoner closure)** — computes the same OWL 2 RL closure
+  as *Run Local Checks* over the document and its imports, and overlays
+  whatever additional triples it entails (e.g. a subclass-chain-entailed
+  `rdf:type`) as dashed purple edges, alongside the asserted graph's normal
+  solid edges. What every closure concludes whatever the ontology says —
+  each class its own subclass, everything an `owl:Thing`, axioms about the
+  built-in vocabulary — is filtered out first, so only what this ontology
+  entails is shown. Computed once per panel and cached — later
+  toggles/redraws don't recompute it.
 - **Download SVG** or **Download PNG** — PNG rasterization runs via
   `@resvg/resvg-wasm` in the extension host (Graphviz's own WASM build has
   no PNG output at all — confirmed, only vector/text formats), with a
@@ -630,10 +633,10 @@ its paired CSV until this was caught by a test).
 
 `esbuild.js` bundles only this extension's own code; `node_modules` ships
 as real files (`packages: 'external'` in the esbuild config) because
-`semops-wasm-node` (HOLOS and the SHACL engine), `eyereasoner` (EYE/swipl-wasm)
-and `@viz-js/viz` all load WASM/native assets from paths relative to their own
+`semops-wasm-node` (HOLOS, the SHACL engine and the OWL 2 RL closure) and
+`@viz-js/viz` load WASM assets from paths relative to their own
 package directory, which bundling would break. That
-makes the packaged `.vsix` large (~19 MB compressed) for a VS Code
+makes the packaged `.vsix` large (~11 MB compressed) for a VS Code
 extension — a deliberate tradeoff for running every engine in-process with
 zero external runtime dependency, rather than shelling out to Python/Java
 for validation that a WASM/JS engine can do locally.

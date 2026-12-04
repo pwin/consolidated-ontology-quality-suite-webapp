@@ -9,7 +9,7 @@ let fontBufferCache: Promise<Uint8Array> | undefined;
  * sibling of `@resvg/resvg-js` (a native N-API binding this project tried
  * once for the README's graph image and deliberately didn't keep as a
  * dependency, presumably for the same cross-platform-native-binary reason
- * every other engine here -- Oxigraph, shacl-engine, eyereasoner,
+ * every other engine here -- semops-wasm-node (HOLOS and the SHACL engine),
  * @viz-js/viz -- is WASM instead). Graphviz's own WASM build
  * (graph/vizRenderer.ts) has no PNG output at all (confirmed: `renderString`
  * only accepts vector/text formats -- svg, dot, json, ps, eps, ... -- no
