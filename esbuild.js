@@ -14,9 +14,8 @@ const sharedOptions = {
   platform: 'node',
   // node_modules deps are kept external (real `require()`, resolved from
   // the extension's own node_modules at runtime) rather than bundled --
-  // several (oxigraph, eyereasoner/swipl-wasm, @viz-js/viz, shacl-engine's
-  // dependency tree) load .wasm/native assets via paths relative to their
-  // own package directory, which bundling would break.
+  // some (semops-wasm-node, @viz-js/viz) load .wasm assets via paths
+  // relative to their own package directory, which bundling would break.
   packages: 'external',
   logLevel: 'info',
 };

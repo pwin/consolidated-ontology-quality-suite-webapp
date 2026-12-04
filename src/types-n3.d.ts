@@ -101,7 +101,8 @@ declare module 'n3' {
   export const DataFactory: {
     namedNode(value: string): NamedNode;
     blankNode(value?: string): BlankNode;
-    literal(value: string, languageOrDatatype?: string | NamedNode): Literal;
+    /** `{ language, direction }` makes a directional string (RDF 1.2), as n3@2.2.0 does. */
+    literal(value: string, languageOrDatatype?: string | NamedNode | { language: string; direction?: 'ltr' | 'rtl' }): Literal;
     variable(value: string): Variable;
     defaultGraph(): DefaultGraph;
     quad(subject: Quad_Subject, predicate: Quad_Predicate, object: Quad_Object, graph?: Quad_Graph): Quad;

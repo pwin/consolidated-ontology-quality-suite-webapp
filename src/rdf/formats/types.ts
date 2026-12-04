@@ -19,8 +19,21 @@ export const FORMATS: Record<RdfFormat, FormatInfo> = {
   manchester: { id: 'manchester', label: 'OWL Manchester Syntax', extensions: ['.omn'], languageId: 'owl-manchester', losslessGraph: false },
 };
 
+/**
+ * A syntax error. Lines and columns are zero-based, as editors count. `line` is always there;
+ * the rest only where the parser gave a position: the engine's tolerant parse does
+ * (`rdf/holosStore.parseKeepingGoing`), n3 and the RDF/XML parser give a line at most.
+ */
+export interface ParseError {
+  message: string;
+  line: number;
+  column?: number;
+  endLine?: number;
+  endColumn?: number;
+}
+
 export interface ParseResult {
   quads: import('n3').Quad[];
   prefixes: Record<string, string>;
-  errors: { message: string; line: number }[];
+  errors: ParseError[];
 }
