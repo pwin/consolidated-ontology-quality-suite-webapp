@@ -93,7 +93,7 @@ suite('Ontology Development Suite (extension host)', () => {
     await vscode.window.showTextDocument(uri);
     await vscode.commands.executeCommand('ontologySuite.runLocalChecks');
 
-    // Local checks run async work (holosdb, shacl-wasm, EYE); poll briefly for diagnostics
+    // Local checks run async work (HOLOS, the SHACL engine, the OWL 2 RL closure); poll briefly for diagnostics
     // to land rather than assuming they're synchronous by the time the command resolves.
     let diagnostics: vscode.Diagnostic[] = [];
     for (let attempt = 0; attempt < 30; attempt++) {

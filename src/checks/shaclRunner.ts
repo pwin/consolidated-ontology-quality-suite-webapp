@@ -23,12 +23,13 @@ interface WasmResult {
 
 /**
  * `inference` selects what the engine materialises before validating:
- * `"none"` (what this runner asks for), `"rdfs"`, or -- since engine 0.1.9 --
- * `"rules"`/`"rules-iterated"` for SHACL-AF `sh:rule`. None of the registry's
- * shapes declare rules, and inference is the reasoner tier's job here
- * (checks/reasoningRunner.ts), so this deliberately stays at `"none"`: a
- * SHACL finding should be about what the document says, not about what a
- * second inference pass added underneath it.
+ * `"none"` (what this runner asks for), `"rdfs"`, `"rules"`/`"rules-iterated"`
+ * for SHACL-AF `sh:rule`, or -- since semops-wasm-node 0.34.0 -- `"owl-rl"`,
+ * the OWL 2 RL closure HOLOS computes. None of the registry's shapes declare
+ * rules, and inference is the reasoner tier's job here
+ * (checks/reasoningRunner.ts, on the same closure), so this deliberately stays
+ * at `"none"`: a SHACL finding should be about what the document says, not
+ * about what a second inference pass added underneath it.
  */
 interface WasmValidator {
   validateTurtle(text: string, base?: string | null, inference?: string | null): { results: WasmResult[] };
@@ -245,7 +246,7 @@ function getOrBuildValidator(file: string, registry: Registry): CompiledShapes |
     // Imported lazily, and left as a real runtime `require` by esbuild's
     // `packages: 'external'` -- its wasm-bindgen shim reads the .wasm from its
     // own package directory, which bundling would break. Same arrangement as
-    // eyereasoner and @viz-js/viz.
+    // @viz-js/viz.
     mod = require('semops-wasm-node') as WasmModule;
   } catch (err) {
     console.error('[ontologySuite] could not load semops-wasm-node; SHACL checks are unavailable:', err);

@@ -6,7 +6,8 @@ import { resolveImports } from '../ontology/resolveImports';
 import { generateDot, quadKey, GraphOptions, GraphRankdir } from '../graph/dotGenerator';
 import { renderDotToSvg } from '../graph/vizRenderer';
 import { renderSvgToPng } from '../graph/pngRenderer';
-import { computeInferredClosure, OQR } from '../checks/reasoningRunner';
+import { computeInferredClosure } from '../checks/reasoningRunner';
+import { withoutRelativeIris } from '../checks/malformed';
 import { shrink } from '../rdf/vocab';
 import { htmlShell } from './webviewUtil';
 
@@ -20,13 +21,12 @@ interface ActiveGraphState extends GraphSource {
   panel: vscode.WebviewPanel;
   fileUri: string;
   extensionPath: string;
-  rulesPath: string;
   baseName: string;
   selected: string[];
   options: GraphOptions;
   showInferred: boolean;
-  // Computed lazily (EYE reasoner startup + run has real cost -- see reasoningRunner.ts's own
-  // notes elsewhere in this project) and cached for as long as the source data doesn't change --
+  // Computed lazily (the OWL 2 RL closure of the whole merged graph, not only the part on
+  // screen -- see reasoningRunner.ts) and cached for as long as the source data doesn't change --
   // invalidated whenever the panel is rebuilt against a freshly re-read file.
   inferredCache: { combinedQuads: Quad[]; inferredKeys: Set<string> } | undefined;
   // Tracked so the download handlers always save the SVG actually on screen right now, not
@@ -106,7 +106,6 @@ async function createGraphPanel(
     panel,
     fileUri: fileUri.toString(),
     extensionPath,
-    rulesPath: path.join(extensionPath, 'resources', 'reasoning', 'core-rules.n3'),
     baseName: path.basename(fileUri.fsPath, path.extname(fileUri.fsPath)),
     mergedQuads: source.mergedQuads,
     localSubjects: source.localSubjects,
@@ -142,7 +141,7 @@ async function createGraphPanel(
         const inferredJustEnabled = msg.showInferred === true && !state.showInferred;
         state.showInferred = msg.showInferred ?? state.showInferred;
         if (inferredJustEnabled) {
-          await vscode.window.withProgress({ location: vscode.ProgressLocation.Notification, title: 'Ontology Suite: computing reasoner closure…' }, () =>
+          await vscode.window.withProgress({ location: vscode.ProgressLocation.Notification, title: 'Ontology Suite: computing the OWL 2 RL closure…' }, () =>
             renderGraph(state),
           );
         } else {
@@ -181,14 +180,20 @@ async function createGraphPanel(
 async function getGraphQuads(state: ActiveGraphState): Promise<{ quads: Quad[]; inferredKeys: Set<string> | undefined }> {
   if (!state.showInferred) return { quads: state.mergedQuads, inferredKeys: undefined };
   if (!state.inferredCache) {
-    const closure = await computeInferredClosure(state.mergedQuads, state.rulesPath);
+    // Relative IRIs left out, as Run Local Checks does: holosdb refuses a graph with one in it.
+    // The closure leaves out what every closure concludes (`isTrivialEntailment`), so what is
+    // drawn is what this ontology entails, e.g. "rex is inferred to be a Dog".
+    let closure: Quad[];
+    try {
+      closure = computeInferredClosure(withoutRelativeIris(state.mergedQuads));
+    } catch (err) {
+      void vscode.window.showWarningMessage(`Ontology Suite: the OWL 2 RL closure could not be computed (${err instanceof Error ? err.message : String(err)}). Showing the asserted graph.`);
+      // Unticks the box, so the next re-render does not try, and warn, again.
+      state.showInferred = false;
+      return { quads: state.mergedQuads, inferredKeys: undefined };
+    }
     const assertedKeys = new Set(state.mergedQuads.map(quadKey));
-    // Excludes reasoningRunner.ts's own internal contradiction-bookkeeping triples (the OQR
-    // namespace) -- real for the checks engine's own purposes, but not genuine domain-level
-    // ontology vocabulary, so showing them here would look like a confusing false inference
-    // rather than what actually happened (e.g. "rex is inferred to be a Dog").
-    const isBookkeeping = (q: Quad) => q.subject.value.startsWith(OQR) || q.predicate.value.startsWith(OQR) || q.object.value.startsWith(OQR);
-    const inferredOnly = closure.filter((q) => !assertedKeys.has(quadKey(q)) && !isBookkeeping(q));
+    const inferredOnly = closure.filter((q) => !assertedKeys.has(quadKey(q)));
     const inferredKeys = new Set(inferredOnly.map(quadKey));
     // The combined graph (asserted + inferred-only) is what generateDot needs to actually draw
     // the inferred edges -- inferredKeys alone only says *which* edges to style differently.
@@ -233,7 +238,7 @@ async function renderInto(
     <label><input type="checkbox" id="hideAnnotations" ${options.hideAnnotations ? 'checked' : ''}/> Hide annotation edges</label>
     <label><input type="checkbox" id="hideIsDefinedBy" ${options.hideIsDefinedBy ? 'checked' : ''}/> Hide rdfs:isDefinedBy edges</label>
     <label><input type="checkbox" id="hideImportedDownstream" ${options.hideImportedDownstream ? 'checked' : ''}/> Hide imported terms' downstream</label>
-    <label title="Runs the EYE reasoner (core-rules.n3) and overlays anything it can derive that isn't directly asserted, as dashed purple edges"><input type="checkbox" id="showInferred" ${inferredKeys ? 'checked' : ''}/> Show inferred (reasoner closure)</label>
+    <label title="Computes the OWL 2 RL closure (HOLOS) and overlays what it entails that isn't directly asserted, as dashed purple edges"><input type="checkbox" id="showInferred" ${inferredKeys ? 'checked' : ''}/> Show inferred (reasoner closure)</label>
     <label>Direction:
       <select id="rankdir">
         ${rankdirOption('LR', 'Left → Right')}

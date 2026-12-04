@@ -4,7 +4,7 @@
 @prefix xsd: <http://www.w3.org/2001/XMLSchema#> .
 
 # Standalone, focused fixture for "Ontology Suite: Run Local Checks"'s
-# reasoning pass (checks/reasoningRunner.ts, EYE/eyereasoner) -- kept
+# reasoning pass (checks/reasoningRunner.ts, the OWL 2 RL closure) -- kept
 # separate from clinic.ttl so the reasoning findings aren't mixed in with
 # the modelling-guidance ones. See TUTORIAL.md's "validating with the
 # reasoner" section.
@@ -19,13 +19,13 @@ ex:Dog owl:disjointWith ex:Cat .
 # disjointness, not from flat pattern-matching over asserted triples alone.
 ex:Puppy a owl:Class ; rdfs:subClassOf ex:Dog ; rdfs:label "Puppy"^^xsd:string .
 
-# REA-DISJOINT: rex is asserted a Puppy (-> inferred a Dog) *and* asserted
+# REA-001: rex is asserted a Puppy (-> inferred a Dog) *and* asserted
 # a Cat directly -- Dog and Cat are disjoint.
 ex:rex a ex:Puppy, ex:Cat ;
   rdfs:label "Rex"^^xsd:string ;
   .
 
-# REA-SAMEDIFF: the same pair asserted both owl:sameAs and owl:differentFrom.
+# REA-005: the same pair asserted both owl:sameAs and owl:differentFrom.
 ex:alice a owl:Thing ; rdfs:label "Alice"^^xsd:string .
 ex:alicia a owl:Thing ; rdfs:label "Alicia"^^xsd:string .
 ex:alice owl:sameAs ex:alicia .
