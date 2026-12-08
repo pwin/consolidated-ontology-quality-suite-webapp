@@ -235,12 +235,17 @@ export class LocalChecksEngine {
         }
 
         progress.report({ message: 'reasoning', increment: 20 });
-        const rulesPath = path.join(this.extensionPath, 'resources', 'reasoning', 'core-rules.n3');
-        const reasoningRows = await runReasoningChecks(mergedQuads as Quad[], rulesPath).catch((err) => {
-           
+        // The OWL 2 RL closure, on HOLOS (see reasoningRunner.ts). A closure the engine refuses,
+        // in practice one over the budget, is said in the summary: a tier that did not run
+        // should not read as one that found nothing.
+        let reasoningRows: ResultRow[] = [];
+        let reasoningNote = '';
+        try {
+          reasoningRows = runReasoningChecks(mergedQuads as Quad[]);
+        } catch (err) {
           console.error('[ontologySuite] reasoning run failed:', err);
-          return [];
-        });
+          reasoningNote = `The reasoning checks did not run (${err instanceof Error ? err.message : String(err)}).`;
+        }
 
         progress.report({ message: 'modelling guidance', increment: 20 });
         const guidanceRows = guidanceMode === 'off' ? [] : runModellingGuidance(mergedQuads);
@@ -264,7 +269,7 @@ export class LocalChecksEngine {
         progress.report({ message: 'done', increment: 10 });
         const violations = rows.filter((r) => r.severity === 'Violation').length;
         const warnings = rows.filter((r) => r.severity === 'Warning').length;
-        void this.report(rows, violations, warnings, disabledChecks, note);
+        void this.report(rows, violations, warnings, disabledChecks, [reasoningNote, note].filter(Boolean).join(' '));
       },
     );
   }
@@ -279,12 +284,12 @@ export class LocalChecksEngine {
    * setting nobody knows about answers nothing, so the id doing the flooding is
    * named here and offered directly.
    */
-  private async report(rows: ResultRow[], violations: number, warnings: number, disabled: ReadonlySet<string>, policyNote: string): Promise<void> {
+  private async report(rows: ResultRow[], violations: number, warnings: number, disabled: ReadonlySet<string>, notes: string): Promise<void> {
     // Said on every run, not only when the registry was loaded: a run missing most of its checks
     // reads as a clean one, weeks after anyone saw the warning.
     const notRunning = this.registryCache?.notRunning.length ?? 0;
     const registryNote = notRunning ? `${notRunning} bundled check(s) did not run: ontologySuite.checksRegistryPath replaces them. ` : '';
-    const summary = `Ontology Suite: ${rows.length} finding(s) (${violations} violation(s), ${warnings} warning(s)). ${registryNote}${policyNote ? `${policyNote} ` : ''}See Problems panel.`;
+    const summary = `Ontology Suite: ${rows.length} finding(s) (${violations} violation(s), ${warnings} warning(s)). ${registryNote}${notes ? `${notes} ` : ''}See Problems panel.`;
 
     const flooding = dominantCheck(rows, disabled);
     if (!flooding) {

@@ -66,8 +66,8 @@ export interface ParsedDocument {
   text: string;
   quads: import('n3').Quad[];
   prefixes: PrefixMap;
-  /** Parse errors, best-effort line-numbered (N3's error messages are line-only, no column). */
-  errors: { message: string; line: number }[];
+  /** Parse errors: always a line, and a column and end where the parser gave them. */
+  errors: import('./rdf/formats/types').ParseError[];
 }
 
 export interface CsvSample {

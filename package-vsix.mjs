@@ -5,8 +5,8 @@
 // The flags matter and are easy to get wrong. `vsce package --no-dependencies`
 // produces an archive that packages without error, installs without error, and
 // is missing every engine the extension runs: esbuild is configured with
-// `packages: 'external'`, so semops-wasm-node (the HOLOS store and the SHACL
-// engine in one module), eyereasoner/swipl-wasm and @viz-js/viz are never
+// `packages: 'external'`, so semops-wasm-node (the HOLOS store, the SHACL
+// engine and the OWL 2 RL closure in one module) and @viz-js/viz are never
 // bundled into dist/extension.js -- they are `require`d at runtime from
 // node_modules, which .vscodeignore therefore ships on purpose. Without them Run
 // Local Checks logs "could not load semops-wasm-node" and silently offers fewer
@@ -18,8 +18,9 @@
 // existed. A missing engine is not a packaging error -- it is a feature that
 // quietly stops working.
 //
-// A 590 KB vsix is the symptom; a correct one is around 19 MB. Rather than
-// rely on noticing that, this asserts the specific files are present.
+// A 590 KB vsix is the symptom; a correct one is around 11 MB since 0.19.0 (17
+// MB before, with the EYE reasoner's swipl-wasm). Rather than rely on noticing
+// that, this asserts the specific files are present.
 
 import { execFileSync } from 'node:child_process';
 import { readFileSync, readdirSync, unlinkSync } from 'node:fs';
@@ -27,9 +28,10 @@ import { readFileSync, readdirSync, unlinkSync } from 'node:fs';
 // Each engine, named by a file that must survive into the archive. A path
 // rather than a package name: the point is that the asset is there, not that
 // a directory with the right name is.
+// swipl-wasm, which carried the EYE reasoner, left the list in 0.19.0 with the reasoner: the
+// OWL 2 RL closure is semops-wasm-node's.
 const REQUIRED = [
   'node_modules/semops-wasm-node/semops_wasm_bg.wasm',
-  'node_modules/swipl-wasm/dist/swipl/swipl-web.wasm',
 ];
 
 // What types a user's `.ontology.ts` script in the editor: the package VS Code's TypeScript

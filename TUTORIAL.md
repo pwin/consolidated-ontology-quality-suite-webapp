@@ -155,19 +155,28 @@ Two things worth trying to see the safety rails:
 Open `reasoning-demo.ttl` (kept separate from `clinic.ttl` so its findings
 aren't mixed in) and run **Run Local Checks** again. You'll see:
 
-- **`REA-DISJOINT`** on `ex:rex` — asserted `a ex:Puppy, ex:Cat`. `Puppy`
+- **`REA-001`** on `ex:rex` — asserted `a ex:Puppy, ex:Cat`. `Puppy`
   isn't itself declared disjoint with `Cat` — only `Dog` is. This finding
-  only appears because the reasoner (EYE, via the `eyereasoner` WASM
-  package) first infers `ex:rex a ex:Dog` from `Puppy rdfs:subClassOf Dog`,
-  *then* checks disjointness — a real demonstration of the closure doing
-  more than flat pattern-matching.
-- **`REA-SAMEDIFF`** on `ex:alice` — asserted both `owl:sameAs` and
+  only appears because the reasoner (the OWL 2 RL closure, computed by
+  HOLOS in the same `semops-wasm-node` module as the other checks) first
+  infers `ex:rex a ex:Dog` from `Puppy rdfs:subClassOf Dog`, *then* checks
+  disjointness — a real demonstration of the closure doing more than flat
+  pattern-matching. The message names the OWL 2 RL rule that found it,
+  `cax-dw`.
+- **`REA-005`** on `ex:alice` — asserted both `owl:sameAs` and
   `owl:differentFrom` the same individual.
 
 Try it yourself: add `ex:Puppy owl:disjointWith ex:Cat` directly (making it
 non-inferred) and re-run — the same finding still appears, now for a more
 obvious reason. Then remove the `ex:rex a ex:Cat` triple entirely and
-re-run — `REA-DISJOINT` disappears.
+re-run — `REA-001` disappears.
+
+The closure finds more than these two. An irreflexive property on a
+self-loop (`REA-003`) or an asymmetric one holding both ways (`REA-002`) is
+found even when the offending triple is only entailed, through a
+sub-property say; and a contradiction no other check names, such as an
+individual in a class and its `owl:complementOf`, is reported as `REA-006`
+with its rule.
 
 ## Part 5: Visualize
 
@@ -445,12 +454,13 @@ infers `rex a Dog` *and* `rex a Cat` from a chain the ontology never states
 directly, then flags the contradiction:
 
 ```
-REA-DISJOINT: Individual is asserted as both http://example.org/pets#Cat
-and http://example.org/pets#Dog, which are declared owl:disjointWith each
-other.
+REA-001: http://example.org/pets#rex is a member of both
+http://example.org/pets#Dog and http://example.org/pets#Cat after the OWL 2
+RL closure, and the two are declared owl:disjointWith each other (rule
+cax-dw).
 ```
 
-This is the same `REA-DISJOINT` mechanism as [Part 4](#part-4-validate-with-the-reasoner)'s
+This is the same `REA-001` mechanism as [Part 4](#part-4-validate-with-the-reasoner)'s
 `Puppy`/`Cat` demo — the difference here is that every class involved
 (`Labrador`, `Dog`, `Cat`, `disjointWith`) came from the loop-generating
 script, not from typing Turtle by hand.
@@ -516,7 +526,7 @@ defclass('FeedingTime', { equivalentClass: mx`{morning, evening}` });
   them, and `annotations` as `defontology()` does.
 - **`asSubclasses(parent, children, { disjoint, cover })`**, after
   Tawny-OWL's `as-subclasses`. `disjoint` writes `owl:disjointWith` for
-  every pair, the form the reasoner's `REA-DISJOINT` check reads; `cover`
+  every pair, the form the reasoner's `REA-001` check reads; `cover`
   makes the parent a subclass of the children's union.
 - **`someOnly(property, ...fillers)`**, after Tawny-OWL's `some-only`: a
   `some` restriction for each filler and an `only` over their union.

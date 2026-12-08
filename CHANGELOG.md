@@ -1,5 +1,71 @@
 # Changelog
 
+## 0.19.0
+
+`semops-wasm-node` moves to 0.34.0, and the reasoning tier moves onto it. Run Local Checks and
+the Graph View's *Show inferred* overlay now use HOLOS's OWL 2 RL closure (`Store.entail`), in
+the same WebAssembly module as the SPARQL and SHACL checks. Before, they ran a hand-written N3
+ruleset (`resources/reasoning/core-rules.n3`) on the EYE reasoner. `eyereasoner`, and the
+`swipl-wasm` it carried, are no longer dependencies. The vsix drops from 17.1 MB to 11.3 MB.
+
+The move fixes a silent failure. EYE's range rule concluded triples with a literal subject
+(`3 a xsd:integer`), the Turtle parser reading EYE's output refused them, and the code around
+it returned no findings. So an ontology that gave a range to a property used with a literal,
+which is most of them, got no reasoning findings at all, and an empty overlay. Adding
+`ex:age rdfs:range xsd:integer . ex:rex ex:age 3 .` to the tutorial's `reasoning-demo.ttl`
+was enough to lose both of its findings. A test now holds that case.
+
+The closure is the whole OWL 2 RL ruleset, not a subset, so it finds more:
+
+- REA-002, REA-003 and REA-004 when only inference shows them, e.g. a self-loop through a
+  sub-property. An asserted case merges with the finding from the check's query, as REA-001's
+  always has.
+- REA-005 when the equality is entailed, e.g. a functional property making two
+  `owl:differentFrom` individuals the same.
+- REA-006 for any other contradiction, with the OWL 2 RL rule that found it: an individual in a
+  class and its complement, disjoint properties both holding, a negative property assertion
+  contradicted.
+
+REA-005 and REA-006 have the focus, value and message of `semops check`, which runs them from
+the same closure since SemOps System 0.34.0. Over the 213 ontologies and data graphs in this
+project and the Python suite's testing repository, EYE and HOLOS reported the same findings, in
+about 0.2s in total against about 20s. A closure over a million new triples is refused, and the run's
+summary then says that the reasoning checks did not run.
+
+A Turtle, TriG, N-Triples or N-Quads document with a syntax error used to hold no quads at all,
+because n3 stops at the first error. The outline, hover and completion went blank, and Convert,
+offering to "convert only what parsed successfully", wrote an empty graph. When n3 refuses a
+document, the engine's tolerant parser (`parse`, new in 0.34.0) now reads it again. That keeps
+the quads on both sides of the mistake, and gives every error a column, so the live squiggle
+covers the span rather than the whole line. n3 still parses first: it is about ten times faster
+on a document that parses, and on all 219 fixtures the two produce the same quads. Two limits,
+measured on 0.34.0: a mistake found at a statement's closing `.` loses the next statement too,
+and documents over 2 MB are not parsed a second time.
+
+The other graph API calls (`addAll`, `match`) are not used. They took three to four times as
+long as the N-Quads text this extension already passes.
+RDF/XML stays on `rdfxml-streaming-parser`. Given a mismatched close tag, the engine's parser
+went on past it and gave the triples after it the wrong subject, and its 425 errors had no
+positions.
+
+Taken from the engine's registry: its wording for REA-001, REA-004, REA-012, REA-020 and REA-022
+(eight fields), which describes the OWL 2 RL closure rather than the `owlrl` package. It is the
+Python suite's PR #9 word for word, merged with it taking `semops-system` 0.34.0, so all three
+copies of the registry agree again. The engine parity test now compares
+only the fields `registry.json` declares, since `listChecks()` also says how `semops check`
+runs each one.
+
+The SPARQL and SHACL tiers report the same on 0.34.0 as on 0.31.1. Over those 213 files that
+is 12,610 SPARQL rows, 5,877 SHACL rows and 12,516 merged findings on each, with no
+differences. The engine's GeoSPARQL changes, JSON-LD reading, R-tree index and `owl-rl`
+SHACL inference are not used by any shipped check. The SHACL tier stays at `inference:
+"none"`.
+
+570 tests pass, the parity tests against the Python suite's `main` among them, and the 10
+integration tests. Production dependencies have no advisories.
+
+The `ontology-suite` npm package is unchanged.
+
 ## 0.18.2
 
 `semops-wasm-node` moves to 0.31.1. It fixes RDF 1.2 triple terms wherever a query pattern is

@@ -15,7 +15,17 @@
  *
  * The module is `require`d lazily and left external by esbuild's `packages: 'external'`: its
  * wasm-bindgen shim reads the `.wasm` from its own package directory, which bundling would
- * break. Same arrangement as `eyereasoner` and `@viz-js/viz`.
+ * break. Same arrangement as `@viz-js/viz`.
+ *
+ * # Text, not the rdf-js graph API
+ *
+ * Engine 0.34.0 added `Store.addAll`, `Store.match` and a module-level `parse`, which take and
+ * return rdf-js quads directly, and `addAll` keeps blank node labels where a document does not.
+ * The text boundary below stays anyway because it is faster: on a 4,830-quad ontology, loading
+ * N-Quads text took 20ms against 57ms for `addAll`, and `dump` plus n3's parser 15ms against
+ * 58ms for `match`. Every quad crossing as an object costs about 12µs, the same on the
+ * published 0.34.0 as on a build without wasm-opt: the cost is in the crossing, not the engine
+ * (pwin/SemopsSystem#93).
  *
  * # Blank node labels do not survive the crossing
  *
@@ -40,6 +50,12 @@ export interface HolosStore {
   update(update: string, base?: string): UpdateOutcome;
   /** Everything the store holds. Use nquads or trig where named graphs matter. */
   dump(format: string): string;
+  /**
+   * The RDFS (`"rdfs"`) or OWL 2 RL (`"owl-rl"`) closure, written into a graph of its own
+   * (`report.graph`), with each contradiction the OWL 2 RL rules found. More than `budget` new
+   * triples is refused, and writes nothing. Since engine 0.34.0.
+   */
+  entail(profile?: string | null, graph?: string | null, budget?: number | null): EntailmentReport;
   readonly size: number;
   free?: () => void;
 }
@@ -51,9 +67,55 @@ export interface UpdateOutcome {
   graphsDropped: number;
 }
 
+/** What `HolosStore.entail` returns. */
+export interface EntailmentReport {
+  /** New triples written into `graph`. Running the closure twice adds nothing the second time. */
+  added: number;
+  rounds: number;
+  /** The graph the conclusions went into: `https://holos.dev/ns#entailed` unless named. */
+  graph: string;
+  profile: string;
+  /** Null under RDFS, which has no rules that conclude a contradiction. */
+  inconsistencyCount: number | null;
+  /** One per contradiction (the first thousand), with the rule and the terms it matched. */
+  inconsistencies: Clash[];
+}
+
+/** A contradiction the OWL 2 RL rules found: `cax-dw`, `eq-diff1`, `prp-irp`, `cls-com`, … */
+export interface Clash {
+  rule: string;
+  message: string;
+  /** What the rule matched, in order: for `cax-dw` the individual and the two classes. */
+  terms: RdfTerm[];
+}
+
 interface HolosModule {
   Store: new () => HolosStore;
+  parse(text: string, format: string, base?: string | null): { quads: EngineQuad[]; prefixes: Record<string, string>; errors: EngineParseError[] };
 }
+
+/** A syntax error as the engine's `parse` reports it. Zero-based lines and columns, as editors count. */
+export interface EngineParseError {
+  message: string;
+  line: number;
+  column: number;
+  endLine: number;
+  endColumn: number;
+}
+
+/** A term as the engine's rdf-js graph API hands one back, triple terms included. */
+interface EngineTerm {
+  termType: string;
+  value: string;
+  language?: string;
+  direction?: string;
+  datatype?: { value: string };
+  subject?: EngineTerm;
+  predicate?: EngineTerm;
+  object?: EngineTerm;
+  graph?: EngineTerm;
+}
+type EngineQuad = Required<Pick<EngineTerm, 'subject' | 'predicate' | 'object' | 'graph'>>;
 
 /**
  * A term as this extension reads one.
@@ -198,4 +260,56 @@ export function storeQuads(store: HolosStore): Quad[] {
   const nq = store.dump('nquads');
   if (!nq.trim()) return [];
   return new Parser({ format: 'N-Quads' }).parse(nq);
+}
+
+/**
+ * The engine's tolerant parse (since 0.34.0): every quad that parses, the prefixes in the
+ * order the document declares them, and every syntax error with its line and column. Where n3
+ * stops at the first error, this keeps going: N-Triples and N-Quads at the next line, Turtle
+ * and TriG at the next statement from most mistakes. Not all: a string left open runs to the
+ * end of the file, and a mistake found at a statement's closing `.` (an object missing, a term
+ * too many) resumes at the `.` after it, so the next statement is lost too, measured on 0.34.0
+ * (pwin/SemopsSystem#92).
+ *
+ * About ten times slower than n3 on a document that parses (70ms against 6ms for 4,830 quads),
+ * so `rdf/formats/n3Family` calls it only after n3 has failed.
+ *
+ * No base is given, so a relative IRI is reported as an error and its triple left out, where
+ * n3 keeps it for `checks/malformed` to report. Only on this path, which already has an error.
+ *
+ * The quads come back as n3's own, so code downstream sees the objects it always has.
+ */
+export function parseKeepingGoing(text: string, format: 'turtle' | 'trig' | 'ntriples' | 'nquads'): { quads: Quad[]; prefixes: Record<string, string>; errors: EngineParseError[] } {
+  const parsed = holos().parse(text, format, null);
+  return { quads: parsed.quads.map(toN3Quad), prefixes: parsed.prefixes, errors: parsed.errors };
+}
+
+function toN3Quad(q: EngineQuad): Quad {
+  return DataFactory.quad(toN3Term(q.subject) as never, toN3Term(q.predicate) as never, toN3Term(q.object) as never, toN3Term(q.graph) as never);
+}
+
+/**
+ * One term, as n3 would have made it. Written out rather than n3's `DataFactory.fromTerm`, which
+ * drops a literal's base direction: `"x"@ar--rtl` came back as `"x"@ar` (n3 2.2.0).
+ */
+function toN3Term(t: EngineTerm): Quad['subject'] | Quad['object'] | Quad['graph'] {
+  switch (t.termType) {
+    case 'NamedNode':
+      return DataFactory.namedNode(t.value);
+    case 'BlankNode':
+      return DataFactory.blankNode(t.value);
+    case 'Literal':
+      if (t.language) {
+        return t.direction === 'ltr' || t.direction === 'rtl'
+          ? DataFactory.literal(t.value, { language: t.language, direction: t.direction })
+          : DataFactory.literal(t.value, t.language);
+      }
+      return DataFactory.literal(t.value, DataFactory.namedNode(t.datatype?.value ?? 'http://www.w3.org/2001/XMLSchema#string'));
+    case 'Quad':
+      return toN3Quad(t as EngineQuad) as unknown as Quad['object'];
+    case 'DefaultGraph':
+      return DataFactory.defaultGraph();
+    default:
+      throw new Error(`the engine returned a term of type ${t.termType}`);
+  }
 }

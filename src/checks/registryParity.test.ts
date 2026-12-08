@@ -123,6 +123,10 @@ describe.skipIf(PYTHON === undefined)('shared registry parity with the Python su
  * or repair templates, so a drift in those still needs the Python checkout to show up.
  * What it does catch is the engine moving to a registry this copy has not caught up with,
  * which is the case an engine bump would otherwise bring in unannounced.
+ *
+ * Only the fields `registry.json` declares are compared. Since engine 0.32.0 each entry also
+ * says how `semops check` runs it (`sparql`, `shacl`, `native`, `withData`, `runs`, `notRun`),
+ * which is the engine's own business: this extension runs the registry with its own runners.
  */
 describe('registry parity with the bundled SemOps engine', () => {
   interface EngineCheck {
@@ -135,6 +139,15 @@ describe('registry parity with the bundled SemOps engine', () => {
     remediation: string;
   }
   const semops = require('semops-wasm-node') as { listChecks(): EngineCheck[]; version(): string };
+  const declared = (c: EngineCheck): EngineCheck => ({
+    id: c.id,
+    category: c.category,
+    metric: c.metric,
+    defaultSeverity: c.defaultSeverity,
+    title: c.title,
+    description: c.description,
+    remediation: c.remediation,
+  });
 
   it('declares the same checks, in the same order, with the same fields', () => {
     const registry = JSON.parse(read(path.join(HERE, 'registry.json'))) as { checks: Array<Record<string, string>> };
@@ -147,6 +160,6 @@ describe('registry parity with the bundled SemOps engine', () => {
       description: c.description,
       remediation: c.remediation,
     }));
-    expect(ours, `registry.json differs from semops-wasm-node ${semops.version()}'s`).toEqual(semops.listChecks());
+    expect(ours, `registry.json differs from semops-wasm-node ${semops.version()}'s`).toEqual(semops.listChecks().map(declared));
   });
 });

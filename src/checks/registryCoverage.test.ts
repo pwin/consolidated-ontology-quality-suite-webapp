@@ -32,7 +32,7 @@ const REGISTRY_DIR = path.resolve(__dirname, '../../resources/checks-registry');
  */
 const CLI_ONLY = [
   // A full OWL2 DL reasoner (HermiT/Pellet via owlready2). The in-process tier is
-  // EYE over an OWL2-RL-subset ruleset: sound, not complete, and it cannot answer
+  // HOLOS's OWL 2 RL closure: sound, not complete for OWL 2 DL, and it cannot answer
   // "is this ontology consistent" or "is this class satisfiable" in general.
   'REA-020', 'REA-021',
   // "No external DL reasoner was available" -- a statement about the Python CLI's

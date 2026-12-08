@@ -20,7 +20,7 @@ vitest.config.mts
 *.log
 
 # node_modules IS shipped (intentionally -- see esbuild.js's `packages: 'external'`
-# comment): semops-wasm-node, eyereasoner/swipl-wasm and @viz-js/viz all load
+# comment): semops-wasm-node and @viz-js/viz both load
 # WASM/native assets from paths relative to their own package directory,
 # which bundling would break. Only trim obvious dev-only bloat within it.
 #
