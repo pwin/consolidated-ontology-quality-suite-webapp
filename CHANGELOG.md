@@ -50,8 +50,8 @@ positions.
 
 Taken from the engine's registry: its wording for REA-001, REA-004, REA-012, REA-020 and REA-022
 (eight fields), which describes the OWL 2 RL closure rather than the `owlrl` package. It is the
-Python suite's draft PR #9, word for word. Until that merges, the registry parity test fails
-on a machine with the Python suite checked out at `main`. The engine parity test now compares
+Python suite's PR #9 word for word, merged with it taking `semops-system` 0.34.0, so all three
+copies of the registry agree again. The engine parity test now compares
 only the fields `registry.json` declares, since `listChecks()` also says how `semops check`
 runs each one.
 
@@ -61,8 +61,8 @@ differences. The engine's GeoSPARQL changes, JSON-LD reading, R-tree index and `
 SHACL inference are not used by any shipped check. The SHACL tier stays at `inference:
 "none"`.
 
-570 tests pass, and the 10 integration tests. Where the Python suite is checked out at `main`,
-569 pass until its PR #9 merges. Production dependencies have no advisories.
+570 tests pass, the parity tests against the Python suite's `main` among them, and the 10
+integration tests. Production dependencies have no advisories.
 
 The `ontology-suite` npm package is unchanged.
 
