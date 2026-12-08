@@ -44,8 +44,9 @@ and documents over 2 MB are not parsed a second time.
 
 The other graph API calls (`addAll`, `match`) are not used. They took three to four times as
 long as the N-Quads text this extension already passes.
-RDF/XML stays on `rdfxml-streaming-parser`, because the engine's parser reported a mismatched
-close tag as 426 errors, none of them with a position.
+RDF/XML stays on `rdfxml-streaming-parser`. Given a mismatched close tag, the engine's parser
+went on past it and gave the triples after it the wrong subject, and its 425 errors had no
+positions.
 
 Taken from the engine's registry: its wording for REA-001, REA-004, REA-012, REA-020 and REA-022
 (eight fields), which describes the OWL 2 RL closure rather than the `owlrl` package. It is the
