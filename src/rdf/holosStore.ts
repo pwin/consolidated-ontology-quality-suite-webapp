@@ -24,7 +24,8 @@
  * The text boundary below stays anyway because it is faster: on a 4,830-quad ontology, loading
  * N-Quads text took 20ms against 57ms for `addAll`, and `dump` plus n3's parser 15ms against
  * 58ms for `match`. Every quad crossing as an object costs about 12µs, the same on the
- * published 0.34.0 as on a build without wasm-opt: the cost is in the crossing, not the engine.
+ * published 0.34.0 as on a build without wasm-opt: the cost is in the crossing, not the engine
+ * (pwin/SemopsSystem#93).
  *
  * # Blank node labels do not survive the crossing
  *
@@ -267,7 +268,8 @@ export function storeQuads(store: HolosStore): Quad[] {
  * stops at the first error, this keeps going: N-Triples and N-Quads at the next line, Turtle
  * and TriG at the next statement from most mistakes. Not all: a string left open runs to the
  * end of the file, and a mistake found at a statement's closing `.` (an object missing, a term
- * too many) resumes at the `.` after it, so the next statement is lost too, measured on 0.34.0.
+ * too many) resumes at the `.` after it, so the next statement is lost too, measured on 0.34.0
+ * (pwin/SemopsSystem#92).
  *
  * About ten times slower than n3 on a document that parses (70ms against 6ms for 4,830 quads),
  * so `rdf/formats/n3Family` calls it only after n3 has failed.

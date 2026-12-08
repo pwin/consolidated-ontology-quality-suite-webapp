@@ -24,7 +24,7 @@ describe('a Turtle-family document with a syntax error', () => {
     expect(subjects).toContain('http://example.org/before');
     expect(subjects).toContain('http://example.org/last');
     // Not asserted: `ex:next`. Engine 0.34.0 resumes at the `.` after the one it failed on,
-    // so the statement straight after this kind of mistake is lost with it. Reported upstream.
+    // so the statement straight after this kind of mistake is lost with it: pwin/SemopsSystem#92.
     expect(doc.prefixes).toEqual({ ex: 'http://example.org/' });
     expect(doc.errors.length).toBeGreaterThan(0);
     // Zero-based, as editors count: the mistake is on the third line.
