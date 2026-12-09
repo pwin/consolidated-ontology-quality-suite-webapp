@@ -1,32 +1,26 @@
-import { Readable } from 'node:stream';
-import type { Quad, NamedNode, Literal } from 'n3';
+import type { Quad, Literal } from 'n3';
+import { parseKeepingGoing } from '../holosStore';
 import type { ParseResult } from './types';
 
 const RDF_NS = 'http://www.w3.org/1999/02/22-rdf-syntax-ns#';
 
-/** Reads RDF/XML via `rdfxml-streaming-parser` (no RDF/JS RDF/XML serializer exists on npm, only this parser). */
+/**
+ * Reads RDF/XML with the engine's parser (`semops-wasm-node`, through
+ * `rdf/holosStore.parseKeepingGoing`), which stops at the first mistake, keeps the quads before
+ * it, and places the mistake on its tag.
+ *
+ * Until 0.19.1 this used `rdfxml-streaming-parser`, which gave the same quads on every RDF/XML
+ * fixture here but reported no prefixes at all (its `prefix` event never fired, so an RDF/XML
+ * document reached the graph view and Convert with none) and put every error at line 0. Moved
+ * once engine 0.34.1 fixed what kept it off the engine: on 0.34.0 the engine's parser read on
+ * past a mistake and could give the next resource's properties to the one before it
+ * (pwin/SemopsSystem#91). On a 614 KB document it is also the faster of the two, 46ms against
+ * 60ms.
+ *
+ * Async only to keep the signature `parseRdf` awaits; the parse itself is synchronous.
+ */
 export async function parseRdfXml(text: string): Promise<ParseResult> {
-  const { RdfXmlParser } = await import('rdfxml-streaming-parser');
-  const prefixes: Record<string, string> = {};
-  const quads: Quad[] = [];
-  const errors: ParseResult['errors'] = [];
-
-  await new Promise<void>((resolve) => {
-    const parser = new RdfXmlParser();
-    Readable.from([text])
-      .pipe(parser)
-      .on('data', (q: Quad) => quads.push(q))
-      .on('prefix', (prefix: string, iri: NamedNode) => {
-        prefixes[prefix] = iri.value;
-      })
-      .on('error', (err: Error) => {
-        errors.push({ message: err.message, line: 0 });
-        resolve();
-      })
-      .on('end', () => resolve());
-  });
-
-  return { quads, prefixes, errors };
+  return parseKeepingGoing(text, 'rdfxml');
 }
 
 /**

@@ -9,7 +9,7 @@ const LINE_FROM_MESSAGE = /on line (\d+)/i;
  * from the file extension (content-sniffed for the ambiguous `.owl` case)
  * and parses accordingly -- Turtle/TriG/N-Triples/N-Quads via N3 (and,
  * after a syntax error, the engine's tolerant parse: see formats/n3Family.ts), RDF/XML
- * via rdfxml-streaming-parser, OWL Manchester Syntax via the best-effort
+ * via the engine's parser (formats/rdfxml.ts), OWL Manchester Syntax via the best-effort
  * reader in rdf/formats/manchester.ts. Prefer this over `parseTurtle` for
  * any file read from disk that isn't already known to be Turtle.
  */

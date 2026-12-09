@@ -6,8 +6,8 @@ const LINE_FROM_MESSAGE = /on line (\d+)/i;
 
 /**
  * Past this many characters a document n3 cannot parse is not parsed a second time. The
- * engine's parse is synchronous and blocks the extension host: about 300ms at this size on
- * engine 0.34.0, and it is run on every debounced edit while the document stays broken.
+ * engine's parse is synchronous and blocks the extension host: about 250ms at this size on
+ * engine 0.34.1, and it is run on every debounced edit while the document stays broken.
  */
 export const RECOVERY_MAX_CHARS = 2_000_000;
 
@@ -29,7 +29,7 @@ const N3_FORMAT_STRING: Record<'turtle' | 'trig' | 'ntriples' | 'nquads', string
  * "convert only what parsed successfully" wrote an empty graph. So when n3 throws, the
  * document is parsed again by the engine, which keeps every quad around the mistake and
  * reports every error with its column (`parseKeepingGoing`). n3 stays the first parser
- * because it is about ten times faster on a document that parses, which is nearly always.
+ * because it is about three times faster on a document that parses, which is nearly always.
  */
 export function parseN3Family(text: string, format: 'turtle' | 'trig' | 'ntriples' | 'nquads'): ParseResult {
   const prefixes: Record<string, string> = {};
