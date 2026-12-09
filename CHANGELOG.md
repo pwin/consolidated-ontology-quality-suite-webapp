@@ -1,5 +1,29 @@
 # Changelog
 
+## 0.19.1
+
+`semops-wasm-node` moves to 0.34.1, the release SemOps System's `versions.toml` names for every
+consumer. Two of its fixes reach this extension. The others do not, measured against `src/`: the
+RDF/XML fixes are to the engine's `parse`, and RDF/XML is read here by
+`rdfxml-streaming-parser`, and no shipped check uses GeoSPARQL.
+
+- **A syntax error costs less of the document.** When n3 refuses a Turtle, TriG, N-Triples or
+  N-Quads document, the engine's tolerant `parse` reads it again (0.19.0), so the outline, hover
+  and checks keep what is on both sides of the mistake. In 0.34.0 a mistake found at a
+  statement's `.` silently cost the statement after it too -- an object left out, the commonest
+  mistake while typing, hid the line below. So did a dangling `;`, a `[` left open and a stray
+  `}`. In TriG, the statements after a mistake inside a graph block were read into the default
+  graph, and the block's `}` was reported as a second mistake. Now recovery resumes straight
+  after the `.`, and TriG keeps the statements in their block's graph. The fix is to the Turtle
+  parser the engine carries (oxttl 0.2.5).
+- **Anonymous blank nodes parse to the same ids every time**, `b0`, `b1`, … in order of first
+  appearance, so a re-parse after an edit does not relabel them.
+- **`query` rows cross the WebAssembly boundary once per call**, as one JSON text, not a
+  property at a time. SemOps System measured `SELECT *` on a 4,900-quad ontology at 42 to 15 ms.
+  Run Local Checks' SPARQL arm and the reasoning tier both read rows this way.
+
+Tests: 59 files, 564 passed and 6 skipped, the same as on 0.34.0.
+
 ## 0.19.0
 
 `semops-wasm-node` moves to 0.34.0, and the reasoning tier moves onto it. Run Local Checks and

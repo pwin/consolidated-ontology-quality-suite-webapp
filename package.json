@@ -2,7 +2,7 @@
   "name": "ontology-dev-suite",
   "displayName": "Ontology Development Suite",
   "description": "Create ontologies (with imports) in Turtle, TriG, N-Triples, N-Quads, RDF/XML, or OWL Manchester Syntax, author TARQL-style CSV-to-RDF CONSTRUCT queries with live preview, and validate against a local SPARQL/SHACL/OWL2-RL checks engine.",
-  "version": "0.19.0",
+  "version": "0.19.1",
   "publisher": "pwin",
   "license": "MIT",
   "icon": "resources/icon.png",
@@ -503,7 +503,7 @@
     "esbuild": "^0.28.1",
     "n3": "^2.1.1",
     "rdfxml-streaming-parser": "^3.2.0",
-    "semops-wasm-node": "^0.34.0"
+    "semops-wasm-node": "^0.34.1"
   },
   "homepage": "https://github.com/pwin/consolidated-ontology-quality-suite-webapp#readme",
   "bugs": {
