@@ -50,7 +50,11 @@ The SPARQL and SHACL tiers report the same 12,516 merged findings over 213 files
 and 0.31.1, and the reasoning tier the same findings. 574 tests pass, and the 10 integration
 tests. Production dependencies have no advisories.
 
-The `ontology-suite` npm package is unchanged.
+The `ontology-suite` npm package is published as 0.19.1, its first release since 0.17.3. Its one
+change is 0.19.0's: `dsl/types/n3.d.ts` declares `DataFactory.literal(value, { language,
+direction })`, for a directional string. Built from this release, every other file is as 0.17.3
+published it. This entry first said the package was unchanged, and 0.19.0's said so too; a
+build compared with the registry's 0.17.3 showed otherwise.
 
 ## 0.19.0
 
@@ -116,7 +120,10 @@ SHACL inference are not used by any shipped check. The SHACL tier stays at `infe
 570 tests pass, the parity tests against the Python suite's `main` among them, and the 10
 integration tests. Production dependencies have no advisories.
 
-The `ontology-suite` npm package is unchanged.
+The `ontology-suite` npm package changes: `dsl/types/n3.d.ts` declares
+`DataFactory.literal(value, { language, direction })`, which the parse recovery uses for a
+directional string. This entry first said the package was unchanged. It was published with
+0.19.1.
 
 ## 0.18.2
 
