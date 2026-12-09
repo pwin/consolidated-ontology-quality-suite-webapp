@@ -22,9 +22,10 @@ describe('a Turtle-family document with a syntax error', () => {
     );
     const subjects = doc.quads.map((q) => q.subject.value);
     expect(subjects).toContain('http://example.org/before');
+    // The statement straight after the mistake. Engine 0.34.0 lost it, resuming at the `.`
+    // after the one it failed on (pwin/SemopsSystem#92, fixed in 0.34.1).
+    expect(subjects).toContain('http://example.org/next');
     expect(subjects).toContain('http://example.org/last');
-    // Not asserted: `ex:next`. Engine 0.34.0 resumes at the `.` after the one it failed on,
-    // so the statement straight after this kind of mistake is lost with it: pwin/SemopsSystem#92.
     expect(doc.prefixes).toEqual({ ex: 'http://example.org/' });
     expect(doc.errors.length).toBeGreaterThan(0);
     // Zero-based, as editors count: the mistake is on the third line.
@@ -39,6 +40,17 @@ describe('a Turtle-family document with a syntax error', () => {
     // n3's own objects, as every other path produces, so `.equals` and friends work.
     expect(kept!.object.equals(kept!.object)).toBe(true);
     expect(kept!.object).toMatchObject({ value: 'kept', language: 'ar', direction: 'rtl' });
+  });
+
+  it('keeps a TriG statement after a mistake in its own graph', () => {
+    const doc = parseN3Family(
+      '@prefix ex: <http://example.org/> .\nex:G {\n  ex:a ex:p ex:o .\n  ex:bad ex:p .\n  ex:next ex:p ex:o .\n}\n',
+      'trig',
+    );
+    const placed = doc.quads.map((q) => `${q.subject.value.slice(19)}@${q.graph.value.slice(19)}`).sort();
+    expect(placed).toEqual(['a@G', 'next@G']);
+    // One mistake, not a second one at the block's closing brace (as on engine 0.34.0).
+    expect(doc.errors).toHaveLength(1);
   });
 
   it('leaves a document too large to parse twice as n3 had it', () => {

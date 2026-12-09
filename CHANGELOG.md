@@ -3,26 +3,54 @@
 ## 0.19.1
 
 `semops-wasm-node` moves to 0.34.1, the release SemOps System's `versions.toml` names for every
-consumer. Two of its fixes reach this extension. The others do not, measured against `src/`: the
-RDF/XML fixes are to the engine's `parse`, and RDF/XML is read here by
-`rdfxml-streaming-parser`, and no shipped check uses GeoSPARQL.
+consumer. It fixes the three problems 0.19.0 found in 0.34.0 and reported (pwin/SemopsSystem#91,
+#92, #93), and each changes something here. Its GeoSPARQL fix does not: no shipped check uses
+GeoSPARQL.
 
-- **A syntax error costs less of the document.** When n3 refuses a Turtle, TriG, N-Triples or
-  N-Quads document, the engine's tolerant `parse` reads it again (0.19.0), so the outline, hover
-  and checks keep what is on both sides of the mistake. In 0.34.0 a mistake found at a
-  statement's `.` silently cost the statement after it too -- an object left out, the commonest
-  mistake while typing, hid the line below. So did a dangling `;`, a `[` left open and a stray
-  `}`. In TriG, the statements after a mistake inside a graph block were read into the default
-  graph, and the block's `}` was reported as a second mistake. Now recovery resumes straight
-  after the `.`, and TriG keeps the statements in their block's graph. The fix is to the Turtle
-  parser the engine carries (oxttl 0.2.5).
-- **Anonymous blank nodes parse to the same ids every time**, `b0`, `b1`, … in order of first
-  appearance, so a re-parse after an edit does not relabel them.
-- **`query` rows cross the WebAssembly boundary once per call**, as one JSON text, not a
-  property at a time. SemOps System measured `SELECT *` on a 4,900-quad ontology at 42 to 15 ms.
-  Run Local Checks' SPARQL arm and the reasoning tier both read rows this way.
+**RDF/XML is read by the engine.** `rdfxml-streaming-parser` was kept in 0.19.0 because the
+engine's RDF/XML parser read on past a mistake and could give the next resource's properties to
+the one before it. 0.34.1 stops at the first mistake, as `rdfxml-streaming-parser` did, so it
+replaces it:
 
-Tests: 59 files, 564 passed and 6 skipped, the same as on 0.34.0.
+- **The same quads** on every RDF/XML fixture.
+- **Prefixes.** `rdfxml-streaming-parser` never reported any, so an RDF/XML document reached
+  the graph view and Convert with none. The engine reads them from the `xmlns` declarations.
+- **Positions.** Each mistake is placed on its tag, where every RDF/XML error used to be
+  recorded at line 0.
+- **Speed.** 46ms against 60ms on a 614 KB document.
+
+`rdfxml-streaming-parser` and the packages only it needed are gone: the vsix is 10.6 MB and 291
+files, down from 11.3 MB and 533.
+
+**Recovering from a Turtle or TriG syntax error keeps the next statement.** On 0.34.0 a mistake
+found at a statement's closing `.` (an object left out, the commonest while typing) lost the
+statement after it too, and so did a dangling `;`, a `[` left open and a stray `}`. A mistake
+inside a TriG graph block also put the statements after it in the wrong graph and reported the
+block's `}` as a second error. Both are fixed, in the Turtle parser the engine carries (oxttl
+0.2.5), and the tests now assert the statement after the mistake, in its graph, with one error.
+Anonymous blank nodes also parse to the same ids every time, `b0`, `b1`, … in order of first
+appearance, so a re-parse after an edit does not relabel them.
+
+**The store boundary stays text, measured again.** 0.34.1 builds the rdf-js objects in one
+crossing, not one per field. On a 4,830-quad ontology filling a store with `addAll` still took
+longer than passing N-Quads text, 59-66ms against 29-46ms. Reading it back with `match` came
+out level with `dump` and n3. n3 still parses a valid document about three times faster than
+the engine, so it stays the first parser.
+
+What does get faster with no change here is `query`, whose results now cross in one call too.
+On the same ontology `SELECT *` went from about 57ms to 20ms, which the Query Workbench reads. A
+`CONSTRUCT`, which Run Local Checks' SPARQL arm and the reasoning overlay run and which comes
+back as N-Triples strings, went from about 15ms to 11ms.
+
+`@rdfjs/types` is declared as a dev dependency. The npm package's test copies it into a
+consumer project, and it used to be in `node_modules` only because `rdfxml-streaming-parser`
+depended on it.
+
+The SPARQL and SHACL tiers report the same 12,516 merged findings over 213 files as on 0.34.0
+and 0.31.1, and the reasoning tier the same findings. 574 tests pass, and the 10 integration
+tests. Production dependencies have no advisories.
+
+The `ontology-suite` npm package is unchanged.
 
 ## 0.19.0
 

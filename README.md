@@ -440,8 +440,12 @@ Six formats, both directions, via `rdf/serialization.ts`:
 | TriG | `.trig` | N3.js | Losslessly |
 | N-Triples | `.nt` | N3.js | Losslessly |
 | N-Quads | `.nq`/`.nquads` | N3.js | Losslessly |
-| RDF/XML | `.rdf` | `rdfxml-streaming-parser` (read) + hand-written writer (no `@rdfjs/serializer-rdfxml` exists) | Losslessly |
+| RDF/XML | `.rdf` | `semops-wasm-node`'s parser (read) + hand-written writer | Losslessly |
 | OWL Manchester Syntax | `.omn` | hand-written tokenizer/parser/writer (no npm package exists at all) | OWL-axiom subset only |
+
+When N3.js refuses a Turtle, TriG, N-Triples or N-Quads document, `semops-wasm-node`'s
+tolerant parser reads it again, so the quads on both sides of a syntax error still reach the
+outline, hover and Convert, and each error is underlined where it is.
 
 Manchester Syntax gets real class-expression support, not just atomic
 class names: `SubClassOf: hasOwner some Person`, `EquivalentTo: Dog and

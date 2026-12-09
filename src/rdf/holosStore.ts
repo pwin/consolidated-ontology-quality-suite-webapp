@@ -21,11 +21,12 @@
  *
  * Engine 0.34.0 added `Store.addAll`, `Store.match` and a module-level `parse`, which take and
  * return rdf-js quads directly, and `addAll` keeps blank node labels where a document does not.
- * The text boundary below stays anyway because it is faster: on a 4,830-quad ontology, loading
- * N-Quads text took 20ms against 57ms for `addAll`, and `dump` plus n3's parser 15ms against
- * 58ms for `match`. Every quad crossing as an object costs about 12µs, the same on the
- * published 0.34.0 as on a build without wasm-opt: the cost is in the crossing, not the engine
- * (pwin/SemopsSystem#93).
+ * The text boundary below stays because it is still as fast or faster. 0.34.1 made the objects
+ * cross in one call instead of one per field (pwin/SemopsSystem#93), and on a 4,830-quad
+ * ontology filling a store took 29-46ms as N-Quads text against 59-66ms with `addAll`, while
+ * reading it back came out level: `dump` plus n3's parser 25-40ms, `match` with its terms made
+ * n3's 32-36ms. On 0.34.0, before that change, `addAll` and `match` took three to four times as
+ * long as the text.
  *
  * # Blank node labels do not survive the crossing
  *
@@ -263,23 +264,26 @@ export function storeQuads(store: HolosStore): Quad[] {
 }
 
 /**
- * The engine's tolerant parse (since 0.34.0): every quad that parses, the prefixes in the
- * order the document declares them, and every syntax error with its line and column. Where n3
- * stops at the first error, this keeps going: N-Triples and N-Quads at the next line, Turtle
- * and TriG at the next statement from most mistakes. Not all: a string left open runs to the
- * end of the file, and a mistake found at a statement's closing `.` (an object missing, a term
- * too many) resumes at the `.` after it, so the next statement is lost too, measured on 0.34.0
- * (pwin/SemopsSystem#92).
+ * The engine's tolerant parse: every quad that parses, the prefixes in the order the document
+ * declares them, and every syntax error with its line and column. Where n3 stops at the first
+ * error, this keeps going where the format allows: N-Triples and N-Quads at the next line,
+ * Turtle and TriG at the statement after the mistake, in its graph (since 0.34.1,
+ * pwin/SemopsSystem#92; a string left open still runs to the end of the file). RDF/XML stops at
+ * its first mistake, keeping the quads before it, and places the mistake on its tag.
  *
- * About ten times slower than n3 on a document that parses (70ms against 6ms for 4,830 quads),
- * so `rdf/formats/n3Family` calls it only after n3 has failed.
+ * Two callers. `rdf/formats/n3Family` calls it only after n3 has refused a Turtle-family
+ * document, because on one that parses n3 is about three times faster (11-17ms against
+ * 43-55ms for 4,830 quads on 0.34.1). `rdf/formats/rdfxml` calls it for every RDF/XML
+ * document, where it is faster than the JavaScript parser it replaced and reports the
+ * document's prefixes, which that one never did.
  *
- * No base is given, so a relative IRI is reported as an error and its triple left out, where
- * n3 keeps it for `checks/malformed` to report. Only on this path, which already has an error.
+ * No base is given, so a relative IRI is an error. In Turtle its triple is left out, where n3
+ * keeps it for `checks/malformed` to report, but only on a path that already has an error. In
+ * RDF/XML the parse stops there, as the previous parser's did.
  *
  * The quads come back as n3's own, so code downstream sees the objects it always has.
  */
-export function parseKeepingGoing(text: string, format: 'turtle' | 'trig' | 'ntriples' | 'nquads'): { quads: Quad[]; prefixes: Record<string, string>; errors: EngineParseError[] } {
+export function parseKeepingGoing(text: string, format: 'turtle' | 'trig' | 'ntriples' | 'nquads' | 'rdfxml'): { quads: Quad[]; prefixes: Record<string, string>; errors: EngineParseError[] } {
   const parsed = holos().parse(text, format, null);
   return { quads: parsed.quads.map(toN3Quad), prefixes: parsed.prefixes, errors: parsed.errors };
 }
