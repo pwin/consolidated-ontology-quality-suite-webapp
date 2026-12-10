@@ -1,5 +1,13 @@
 # Changelog
 
+## Unreleased
+
+*Run Full Triplify* is titled "Run Full Triplify (Python CLI)". It calls the Python suite's
+`triplify`, which has run tarka rather than an `oxi-gen` build since the suite's 0.29.0, so the
+old title named a binary the command no longer needs. The README and the tutorial say the same,
+and `registryCoverage.test.ts` says the suite's mirror list now holds one check, `VOC-001`.
+No behaviour changes.
+
 ## 0.19.1
 
 `semops-wasm-node` moves to 0.34.1, the release SemOps System's `versions.toml` names for every

@@ -73,7 +73,7 @@ flowchart LR
     end
 
     subgraph Optional["Optional fallback"]
-        CLI["Python `ontology-quality-suite` CLI\nfull OWL2 DL reasoning · docgen\nversion-diff · real oxi-gen triplify"]
+        CLI["Python `ontology-quality-suite` CLI\nfull OWL2 DL reasoning · docgen\nversion-diff · full triplify (tarka)"]
     end
 
     Editor --> Local
@@ -164,8 +164,10 @@ Validation" and "Full Triplify" commands, degrading gracefully if absent.
   parent, then its siblings — **all** of those found, since an extension
   ontology plus the upper ontology it builds on is the normal case — or pinned
   explicitly with `ontologySuite.queryOntologyPaths`.
-- *Run Full Triplify* shells out to the real `oxi-gen` binary (via the
-  Python CLI) for production-scale output once a query is finalized.
+- *Run Full Triplify* hands the folder to the Python CLI's `triplify` for
+  production-scale output once a query is finalized. From the suite's 0.29.0
+  that runs tarka, which `semops-system` brings with it, so there is nothing
+  else to install; earlier releases needed a separate `oxi-gen` build.
 
 **Validation**
 - *Run Local Checks*: the registry's 44 SPARQL checks — `registry.sparqlFiles`,
@@ -479,7 +481,7 @@ other format and opens the result — warns first if the target is lossy.
 | Ontology Suite: Show Metrics & DL Expressivity | Schema metrics + expressivity report |
 | Ontology Suite: Infer Ontology + Query from CSV... | Draft an ontology + query from a raw CSV |
 | Ontology Suite: Run Deep Validation (Python CLI) | Optional full-OWL2-DL fallback |
-| Ontology Suite: Run Full Triplify (Python CLI / oxi-gen) | Production-scale triplification |
+| Ontology Suite: Run Full Triplify (Python CLI) | Production-scale triplification, through the suite's `triplify` (tarka) |
 | Ontology Suite: Generate Documentation (Python CLI) | HTML reference docs (classes/properties/diagrams) via `ontology-quality-suite docgen` |
 | Ontology Suite: Convert / Save As Serialization... | Convert the active document to another format |
 | Ontology Suite: Run Ontology Script (.ontology.ts) | Build/extend an ontology from a TypeScript DSL script |
@@ -650,8 +652,8 @@ for validation that a WASM/JS engine can do locally.
 Not yet built, tracked as deliberate follow-ups: version-diff command
 wiring (docgen itself is now wired, see Commands above), web extension
 host (vscode.dev) support, upstreaming a `--format json` report mode to
-`consolidated_ontology_suite`, a feasibility check on compiling `oxi-gen`
-itself to WASM, and the further-out differentiators (LLM-assisted
+`consolidated_ontology_suite`, a feasibility check on compiling tarka,
+which replaced `oxi-gen` in the Python CLI, to WASM, and the further-out differentiators (LLM-assisted
 authoring, synthesize-query-by-example, a live semantic-version
 status-bar badge, a reactive `.ontonb` notebook).
 

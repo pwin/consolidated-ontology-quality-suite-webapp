@@ -221,8 +221,9 @@ Suite: Open Query Workbench"**. You'll see, live and updating as you edit:
    watch the warning disappear on the next live-preview refresh.
 
 Once you're happy with a query, **"Run Full Triplify"** hands the real CSV
-folder off to the Python CLI's `oxi-gen` binary for production-scale
-output (optional — only if `consolidated_ontology_suite` is installed).
+folder off to the Python CLI's `triplify`, which runs tarka, for
+production-scale output (optional — only if `consolidated_ontology_suite` is
+installed).
 
 ## Part 8: Competency questions as tests
 

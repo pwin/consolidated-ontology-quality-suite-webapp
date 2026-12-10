@@ -22,9 +22,11 @@ const REGISTRY_DIR = path.resolve(__dirname, '../../resources/checks-registry');
 /**
  * Declared in the registry, but nothing in this extension can report them.
  *
- * The mirror of this list -- the three checks only *this* extension can
- * produce, VOC-001/REA-005/REA-006 -- is `EXTENSION_ONLY_IDS` in the Python
- * suite's `tests/test_check_coverage.py`. Between them the two lists account
+ * The mirror of this list -- the one check only *this* extension can
+ * produce, VOC-001 -- is `EXTENSION_ONLY_IDS` in the Python suite's
+ * `tests/test_check_coverage.py`. REA-005 and REA-006 were on it until the
+ * suite's 0.32.0, which reports them from HOLOS's OWL 2 RL closure as this
+ * extension does. Between them the two lists account
  * for every entry in the shared registry that one side declares and the other
  * cannot run, which is the thing a reader of registry.json otherwise has no
  * way to discover. `registryParity.test.ts` pins that the two sides are
