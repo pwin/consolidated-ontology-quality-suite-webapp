@@ -42,6 +42,18 @@ describe('a Turtle-family document with a syntax error', () => {
     expect(kept!.object).toMatchObject({ value: 'kept', language: 'ar', direction: 'rtl' });
   });
 
+  it('keeps the statements after a string left open, which ends at its line', () => {
+    // The commonest state of a document mid-edit. Up to engine 0.34.1 the open quote read on
+    // to the end of the file, and everything after it was lost (pwin/SemopsSystem#101).
+    const doc = parseN3Family(broken, 'turtle');
+    const subjects = doc.quads.map((q) => q.subject.value);
+    expect(subjects).toContain('http://example.org/before');
+    expect(subjects).toContain('http://example.org/after');
+    expect(subjects).not.toContain('http://example.org/bad');
+    expect(doc.errors.length).toBeGreaterThan(0);
+    expect(doc.errors[0].line).toBe(2);
+  });
+
   it('keeps a TriG statement after a mistake in its own graph', () => {
     const doc = parseN3Family(
       '@prefix ex: <http://example.org/> .\nex:G {\n  ex:a ex:p ex:o .\n  ex:bad ex:p .\n  ex:next ex:p ex:o .\n}\n',

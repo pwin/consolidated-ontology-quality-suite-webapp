@@ -503,7 +503,7 @@
     "@viz-js/viz": "^3.28.0",
     "esbuild": "^0.28.1",
     "n3": "^2.1.1",
-    "semops-wasm-node": "^0.34.1"
+    "semops-wasm-node": "^0.34.2"
   },
   "homepage": "https://github.com/pwin/consolidated-ontology-quality-suite-webapp#readme",
   "bugs": {

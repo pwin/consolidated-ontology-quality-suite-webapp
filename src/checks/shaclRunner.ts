@@ -10,7 +10,10 @@ const SEVERITY_LABEL: Record<string, Severity> = {
   'http://www.w3.org/ns/shacl#Info': 'Info',
 };
 
-/** One result as the SHACL engine hands it back (`Report.results` in semops-wasm-node's .d.ts). */
+/**
+ * One result as the SHACL engine hands it back. Declared here because `Report.results` is still
+ * `any` in semops-wasm-node 0.34.2's .d.ts, where the store's shapes are typed (pwin/SemopsSystem#117).
+ */
 interface WasmResult {
   focusNode: string;
   path: string | null;
