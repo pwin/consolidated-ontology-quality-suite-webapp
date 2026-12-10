@@ -36,8 +36,18 @@
  * correlating results with the input graph has to do it by something other than the label —
  * see `checks/merge.anonymousKey`, which matches anonymous findings positionally for exactly
  * this reason.
+ *
+ * # The engine's types are the package's
+ *
+ * From engine 0.34.2 the package's `.d.ts` names every structured value it hands out
+ * (pwin/SemopsSystem#100), so the shapes below are its own rather than copies written here:
+ * a field the engine renames now fails `tsc` instead of failing at run time. The copies had
+ * already drifted once, saying `inconsistencyCount` was null under RDFS when the engine
+ * returns 0. `HolosStore` stays this extension's narrower port, and `emptyStore` returning the
+ * engine's `Store` as one is what checks that the engine still fits it.
  */
 import { DataFactory, Parser, Quad, Writer } from 'n3';
+import type * as Semops from 'semops-wasm-node';
 
 /** As much of semops-wasm-node's `Store` as this extension uses. */
 export interface HolosStore {
@@ -61,62 +71,29 @@ export interface HolosStore {
   free?: () => void;
 }
 
-export interface UpdateOutcome {
-  inserted: number;
-  deleted: number;
-  graphsCreated: number;
-  graphsDropped: number;
-}
+/** What `HolosStore.update` returns: quads inserted and deleted, graphs created and dropped. */
+export type UpdateOutcome = Semops.UpdateReport;
 
-/** What `HolosStore.entail` returns. */
-export interface EntailmentReport {
-  /** New triples written into `graph`. Running the closure twice adds nothing the second time. */
-  added: number;
-  rounds: number;
-  /** The graph the conclusions went into: `https://holos.dev/ns#entailed` unless named. */
-  graph: string;
-  profile: string;
-  /** Null under RDFS, which has no rules that conclude a contradiction. */
-  inconsistencyCount: number | null;
-  /** One per contradiction (the first thousand), with the rule and the terms it matched. */
-  inconsistencies: Clash[];
-}
+/**
+ * What `HolosStore.entail` returns: the triples added to `graph` (`https://holos.dev/ns#entailed`
+ * unless named), and each contradiction the OWL 2 RL rules found, the first thousand of them.
+ * Running the closure twice adds nothing the second time.
+ */
+export type EntailmentReport = Semops.EntailReport;
 
-/** A contradiction the OWL 2 RL rules found: `cax-dw`, `eq-diff1`, `prp-irp`, `cls-com`, … */
-export interface Clash {
-  rule: string;
-  message: string;
-  /** What the rule matched, in order: for `cax-dw` the individual and the two classes. */
-  terms: RdfTerm[];
-}
+/**
+ * A contradiction the OWL 2 RL rules found: `cax-dw`, `eq-diff1`, `prp-irp`, `cls-com`, …, with
+ * what the rule matched, in order: for `cax-dw` the individual and the two classes.
+ */
+export type Clash = Semops.Inconsistency;
 
-interface HolosModule {
-  Store: new () => HolosStore;
-  parse(text: string, format: string, base?: string | null): { quads: EngineQuad[]; prefixes: Record<string, string>; errors: EngineParseError[] };
-}
+type HolosModule = typeof Semops;
 
 /** A syntax error as the engine's `parse` reports it. Zero-based lines and columns, as editors count. */
-export interface EngineParseError {
-  message: string;
-  line: number;
-  column: number;
-  endLine: number;
-  endColumn: number;
-}
+export type EngineParseError = Semops.ParseError;
 
-/** A term as the engine's rdf-js graph API hands one back, triple terms included. */
-interface EngineTerm {
-  termType: string;
-  value: string;
-  language?: string;
-  direction?: string;
-  datatype?: { value: string };
-  subject?: EngineTerm;
-  predicate?: EngineTerm;
-  object?: EngineTerm;
-  graph?: EngineTerm;
-}
-type EngineQuad = Required<Pick<EngineTerm, 'subject' | 'predicate' | 'object' | 'graph'>>;
+/** A term as the engine hands one back, triple terms and a quad's default graph included. */
+type EngineTerm = Semops.Term | Semops.DefaultGraph;
 
 /**
  * A term as this extension reads one.
@@ -268,7 +245,8 @@ export function storeQuads(store: HolosStore): Quad[] {
  * declares them, and every syntax error with its line and column. Where n3 stops at the first
  * error, this keeps going where the format allows: N-Triples and N-Quads at the next line,
  * Turtle and TriG at the statement after the mistake, in its graph (since 0.34.1,
- * pwin/SemopsSystem#92; a string left open still runs to the end of the file). RDF/XML stops at
+ * pwin/SemopsSystem#92). A short string left open ends at its line (since 0.34.2,
+ * pwin/SemopsSystem#101); only a long one (`"""`) still runs to the end of the file. RDF/XML stops at
  * its first mistake, keeping the quads before it, and places the mistake on its tag.
  *
  * Two callers. `rdf/formats/n3Family` calls it only after n3 has refused a Turtle-family
@@ -288,7 +266,7 @@ export function parseKeepingGoing(text: string, format: 'turtle' | 'trig' | 'ntr
   return { quads: parsed.quads.map(toN3Quad), prefixes: parsed.prefixes, errors: parsed.errors };
 }
 
-function toN3Quad(q: EngineQuad): Quad {
+function toN3Quad(q: Semops.Quad | Semops.TripleTerm): Quad {
   return DataFactory.quad(toN3Term(q.subject) as never, toN3Term(q.predicate) as never, toN3Term(q.object) as never, toN3Term(q.graph) as never);
 }
 
@@ -308,12 +286,12 @@ function toN3Term(t: EngineTerm): Quad['subject'] | Quad['object'] | Quad['graph
           ? DataFactory.literal(t.value, { language: t.language, direction: t.direction })
           : DataFactory.literal(t.value, t.language);
       }
-      return DataFactory.literal(t.value, DataFactory.namedNode(t.datatype?.value ?? 'http://www.w3.org/2001/XMLSchema#string'));
+      return DataFactory.literal(t.value, DataFactory.namedNode(t.datatype.value));
     case 'Quad':
-      return toN3Quad(t as EngineQuad) as unknown as Quad['object'];
+      return toN3Quad(t) as unknown as Quad['object'];
     case 'DefaultGraph':
       return DataFactory.defaultGraph();
     default:
-      throw new Error(`the engine returned a term of type ${t.termType}`);
+      throw new Error(`the engine returned a term of type ${(t as { termType: string }).termType}`);
   }
 }

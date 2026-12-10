@@ -8,6 +8,27 @@ old title named a binary the command no longer needs. The README and the tutoria
 and `registryCoverage.test.ts` says the suite's mirror list now holds one check, `VOC-001`.
 No behaviour changes.
 
+`semops-wasm-node` moves to 0.34.2, the release SemOps System's `versions.toml` now names for
+every consumer.
+
+- **A string left open no longer loses the rest of the document.** When n3 refuses a document,
+  the engine's tolerant parse reads it again (0.19.0). Up to 0.34.1 a `"` with no closing quote
+  read on to the end of the file, so the outline, hover and completion lost every statement
+  after it. 0.34.2 ends a short string at its line break and resumes on the next line
+  (pwin/SemopsSystem#101). A test now holds that case. Only a long string (`"""`) left open
+  still runs to the end of the file.
+- **The engine's types are the package's.** 0.34.2's `.d.ts` names the shapes it hands back
+  (pwin/SemopsSystem#100), so `rdf/holosStore` takes `UpdateReport`, `EntailReport`,
+  `Inconsistency`, `ParseError` and the term types from it rather than declaring its own. A
+  field the engine renames now fails the build. The copies had already drifted once: they said
+  `inconsistencyCount` was null under RDFS, where the engine returns 0. `shaclRunner` keeps its
+  own type for a validation result, which the package still types as `any`
+  (pwin/SemopsSystem#117).
+- Its other changes are not used here: GeoSPARQL units, the RDF 1.2 version directive in
+  N-Triples, and OWL 2 RL clashes named in value order. The last does change which individual
+  a `REA-005` finding is focused on, when the order in a document differed from the value
+  order; it is now the same individual `semops check` and the Python suite name.
+
 ## 0.19.1
 
 `semops-wasm-node` moves to 0.34.1, the release SemOps System's `versions.toml` names for every
