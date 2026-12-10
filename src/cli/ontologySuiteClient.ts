@@ -25,8 +25,9 @@ const LEGACY_CLI = 'ontology-suite';
  * Optional deep-validation / full-triplify backend: shells out to the
  * existing Python `ontology-quality-suite` CLI (consolidated_ontology_suite) for
  * whatever the in-process JS/WASM engines don't cover -- full OWL2 DL
- * reasoning (owlready2/HermiT), docgen, version-diff, and the real
- * `oxi-gen` triplifier. Entirely optional: absent gracefully if the CLI
+ * reasoning (owlready2/HermiT), docgen, version-diff, and full-scale
+ * `triplify` (tarka from the suite's 0.29.0, an `oxi-gen` build before
+ * that). Entirely optional: absent gracefully if the CLI
  * isn't found, since the local checks engine (checks/runLocalChecks.ts)
  * already covers the SPARQL/SHACL/OWL2-RL-ish/guidance tier with zero
  * external runtime dependency.

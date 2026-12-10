@@ -197,7 +197,7 @@
       },
       {
         "command": "ontologySuite.runFullTriplify",
-        "title": "Ontology Suite: Run Full Triplify (Python CLI / oxi-gen)"
+        "title": "Ontology Suite: Run Full Triplify (Python CLI)"
       },
       {
         "command": "ontologySuite.generateDocumentation",
