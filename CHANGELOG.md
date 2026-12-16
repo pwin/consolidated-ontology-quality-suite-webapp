@@ -1,6 +1,16 @@
 # Changelog
 
-## Unreleased
+## 0.19.2
+
+`semops-wasm-node` moves from 0.34.1 to 0.35.0, by way of 0.34.2, and *Run Full Triplify* is
+renamed. On the 213 ontologies and data graphs in this repository and the testing repository,
+the checks report what they did on 0.19.1: the SPARQL and SHACL tiers give 12,610 and 5,877 rows
+and 12,516 merged findings on both 0.34.1 and 0.35.0, and the reasoning tier the same findings,
+with no differences. 575 tests pass, and the 10 integration tests. Production
+dependencies have no advisories.
+
+The `ontology-suite` npm package is unchanged at 0.19.1: built from this release, it differs from
+the published 0.19.1 only in its version number.
 
 *Run Full Triplify* is titled "Run Full Triplify (Python CLI)". It calls the Python suite's
 `triplify`, which has run tarka rather than an `oxi-gen` build since the suite's 0.29.0, so the
