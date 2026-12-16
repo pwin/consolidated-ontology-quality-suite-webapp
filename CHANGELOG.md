@@ -29,6 +29,11 @@ every consumer.
   a `REA-005` finding is focused on, when the order in a document differed from the value
   order; it is now the same individual `semops check` and the Python suite name.
 
+`semops-wasm-node` then moves to 0.35.0, which SemOps System's `versions.toml` names for every
+consumer since its release. Its changes are to GeoSPARQL (set operations over every geometry
+kind, the reference system of a new geometry, and `geof:asDGGS`), which the extension does not
+use: the 575 tests pass on it as on 0.34.2, and typecheck and lint are as before.
+
 ## 0.19.1
 
 `semops-wasm-node` moves to 0.34.1, the release SemOps System's `versions.toml` names for every
