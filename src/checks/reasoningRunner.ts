@@ -115,6 +115,15 @@ const BY_RULE: Record<string, Mapping> = {
   'eq-diff2': SAME_AND_DIFFERENT,
 };
 
+/**
+ * Rules whose contradiction another check already reports, so reporting it here too would
+ * give one defect two findings: two values of a functional data property (`prp-fp`) is
+ * LOG-002's, and an ill-typed literal (`dt-not-type`) is DAT-001's. SemOps System reports both
+ * from 0.36.0 (SemopsSystem#118), comparing literals by value, and its own `semops check`
+ * leaves them to those two checks for the same reason; so does this.
+ */
+const COVERED_ELSEWHERE = new Set(['prp-fp', 'dt-not-type']);
+
 /** The ids this tier can report, for the test that holds them to the registry. */
 export const REASONING_CHECK_IDS = [DISJOINT, ASYMMETRIC, IRREFLEXIVE, NOTHING, SAME_AND_DIFFERENT, UNCLASSIFIED].map((m) => ({
   checkId: m.checkId,
@@ -170,6 +179,7 @@ export function runReasoningChecks(quads: Quad[]): ResultRow[] {
 export function clashesToRows(clashes: Clash[]): ResultRow[] {
   const rows: ResultRow[] = [];
   for (const clash of clashes) {
+    if (COVERED_ELSEWHERE.has(clash.rule)) continue;
     const mapping = BY_RULE[clash.rule] ?? UNCLASSIFIED;
     const read = mapping.read(clash.terms);
     // A focus node is an IRI or a blank node. No rule here puts a literal first, and a

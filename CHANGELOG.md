@@ -1,5 +1,23 @@
 # Changelog
 
+## 0.19.3
+
+`semops-wasm-node` moves from 0.35.0 to 0.36.0, the release SemOps System's `versions.toml` names
+for every consumer. On the 217 ontologies and data graphs in this repository and the testing
+repository, the checks report what they did on 0.19.2: the SPARQL and SHACL tiers give 12,661 and
+5,903 rows, and the reasoning tier 3 findings, on both 0.35.0 and 0.36.0, with no differences once
+blank-node labels are set aside. 576 tests pass.
+
+0.36.0's OWL 2 RL closure reports two more data contradictions (SemopsSystem#118): two values of a
+functional data property (`prp-fp`) and an ill-typed literal (`dt-not-type`). Both already have a
+check, LOG-002 and DAT-001, so the reasoning tier leaves them to those, as SemOps System's own
+`semops check` does, rather than reporting each defect twice as REA-006. A data property's maximum
+cardinality broken by data values has no other check and is reported as REA-006, as an object
+property's already was.
+
+The `ontology-suite` npm package is unchanged: it bundles the scripting DSL, which uses neither the
+engine nor the reasoning tier.
+
 ## 0.19.2
 
 `semops-wasm-node` moves from 0.34.1 to 0.35.0, by way of 0.34.2, and *Run Full Triplify* is
