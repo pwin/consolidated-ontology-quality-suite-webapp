@@ -102,6 +102,19 @@ describe('the OWL 2 RL contradictions beyond the demo', () => {
     expect(rows[0].message).toContain('(rule cls-com)');
   });
 
+  it('leaves an ill-typed literal to DAT-001 and a functional data property to LOG-002', () => {
+    // Both are contradictions to the engine from SemOps 0.36.0 (dt-not-type, prp-fp), and both
+    // already have a check of their own: one defect, one finding.
+    const illTyped = turtle('ex:acme ex:headcount "twelve"^^xsd:integer .');
+    expect(runReasoningChecks(illTyped)).toEqual([]);
+    const functional = turtle('ex:founded a owl:DatatypeProperty , owl:FunctionalProperty . ex:acme ex:founded 1921 , 1923 .');
+    expect(runReasoningChecks(functional)).toEqual([]);
+    // A maximum cardinality broken by data values has no other check, so it is still REA-006.
+    const maxc = turtle(`ex:Firm owl:equivalentClass [ a owl:Restriction ; owl:onProperty ex:founded ; owl:maxCardinality 1 ] .
+ex:acme a ex:Firm ; ex:founded 1921 , 1923 .`);
+    expect(runReasoningChecks(maxc).map((r) => r.checkId)).toEqual(['REA-006']);
+  });
+
   it('never names a blank node by its label', () => {
     const rows = runReasoningChecks(turtle('ex:A owl:disjointWith ex:B . _:who a ex:A , ex:B .'));
     expect(rows).toHaveLength(1);
