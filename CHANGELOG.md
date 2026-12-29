@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.19.4
+
+`semops-wasm-node` moves from 0.36.0 to 0.37.0, the release SemOps System's `versions.toml` names
+for every consumer. 0.37.0 adds to the engine (`sparqlAlgebra`, a query's algebra in SSE) and
+changes nothing the checks, the SHACL validation or the OWL 2 RL closure run on: between the two
+releases the engine's only code change is that new function. So the extension reports what it did
+on 0.19.3, and its tests say so.
+
 ## 0.19.3
 
 `semops-wasm-node` moves from 0.35.0 to 0.36.0, the release SemOps System's `versions.toml` names
