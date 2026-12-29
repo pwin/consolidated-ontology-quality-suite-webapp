@@ -1,6 +1,11 @@
 # Changelog
 
-## Unreleased
+## 0.19.5
+
+`semops-wasm-node` moves from 0.37.0 to 0.37.2. 0.37.1 fixes aggregates and `DISTINCT ?p` under
+`FROM` (pwin/SemopsSystem#153), and 0.37.2 changes REA-022 and the OWL 2 EL classifier's report
+(#159). The extension uses none of them: its checks query the default graph, and it runs neither
+`check()` nor the OWL 2 reasoning. So it reports what it did on 0.19.4, and its 578 tests say so.
 
 *Generate Documentation* gains a setting, `ontologySuite.docgenDiagrams`. Set to `graphviz`, it
 asks the Python suite (0.33.0 or later) for `docgen --diagrams graphviz`. The page's overview
