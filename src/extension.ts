@@ -564,7 +564,11 @@ export function activate(context: vscode.ExtensionContext): void {
       try {
         const htmlPath = await vscode.window.withProgress(
           { location: vscode.ProgressLocation.Notification, title: 'Ontology Suite: generating documentation…' },
-          () => cliClient.runDocgen(uri.fsPath, outDir, { instancesPath: hasInstances ? instancesPath : undefined, refPaths: resolvedFilePaths }),
+          () => cliClient.runDocgen(uri.fsPath, outDir, {
+            instancesPath: hasInstances ? instancesPath : undefined,
+            refPaths: resolvedFilePaths,
+            diagrams: vscode.workspace.getConfiguration('ontologySuite').get<'mermaid' | 'graphviz'>('docgenDiagrams', 'mermaid'),
+          }),
         );
         const choice = await vscode.window.showInformationMessage(`Documentation generated: ${htmlPath}`, 'Open in Browser');
         if (choice === 'Open in Browser') await vscode.env.openExternal(vscode.Uri.file(htmlPath));

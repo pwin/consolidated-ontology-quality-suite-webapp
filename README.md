@@ -515,6 +515,7 @@ Two different mechanisms, for two different kinds of customization:
 |---|---|---|
 | `ontologySuite.modellingGuidance` | `"gist"` | `"gist"` or `"off"` — advisory MDL-001/002/003 hints |
 | `ontologySuite.pythonCliPath` | `"ontology-quality-suite"` | CLI executable for the optional deep-validation/docgen/version-diff fallback — see the [Appendix](#appendix-configuring-ontologysuite-settings) for how to set it and how to get a working CLI in the first place |
+| `ontologySuite.docgenDiagrams` | `"mermaid"` | How *Generate Documentation* draws its overview diagrams: `mermaid` in the browser, or `graphviz`, rendered to SVG when the page is built and laid out left to right so a large class hierarchy stays legible. `graphviz` needs the Python suite 0.33.0 or later and Graphviz's `dot` |
 | `ontologySuite.checksRegistryPath` | `""` | A registry directory (`registry.json`, `sparql/`, `shapes/`) to use **instead of** the bundled one — not as well as. To add project checks, copy the bundled registry and add yours to the copy; see the [notes](#setting-by-setting-notes) |
 | `ontologySuite.enableSparqlChecks` | `true` | Run the registry's SPARQL CONSTRUCT checks. Fast (~0.2s on this project's own fixtures) |
 | `ontologySuite.enableShaclChecks` | `true` | Run the registry's SHACL-SPARQL shapes (via the SHACL engine in `semops-wasm-node`). Fast since 0.10.0 — ~0.3s for all six shapes files where the previous `shacl-engine` took ~71s — so there is rarely a reason to turn it off now |
