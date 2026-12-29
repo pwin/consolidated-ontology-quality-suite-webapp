@@ -5,6 +5,7 @@ import * as path from 'node:path';
 import * as vscode from 'vscode';
 import { parseResultsCsv } from './resultsCsv';
 import type { ResultRow } from '../types';
+import { docgenArgs, type DocgenOptions } from './docgenArgs';
 
 /**
  * The console script `consolidated_ontology_suite` installs
@@ -72,12 +73,8 @@ export class OntologySuiteClient {
    * definitions -- callers pass resolveImports.ts's own `resolvedFilePaths` for this, so imported
    * ontologies' terms get real labels/comments in the output instead of showing as bare IRIs.
    */
-  async runDocgen(ontologyPath: string, outDir: string, options: { instancesPath?: string; refPaths?: string[] } = {}): Promise<string> {
-    const args = ['docgen', '--ontology', ontologyPath, '--out-dir', outDir];
-    if (options.instancesPath) args.push('--instances', options.instancesPath);
-    for (const ref of options.refPaths ?? []) args.push('--ref', ref);
-
-    await this.exec(args);
+  async runDocgen(ontologyPath: string, outDir: string, options: DocgenOptions = {}): Promise<string> {
+    await this.exec(docgenArgs(ontologyPath, outDir, options));
 
     const htmlPath = path.join(outDir, 'ontology-documentation.html');
     if (!fs.existsSync(htmlPath)) {

@@ -381,6 +381,16 @@
           "default": "ontology-quality-suite",
           "markdownDescription": "Path to the `consolidated_ontology_suite` CLI, used only for deep validation, docgen, version-diff and full-scale triplify. Optional — leave the default to rely on PATH. An installation from before that project renamed itself provides `ontology-suite` instead; set that here if the commands cannot find it."
         },
+        "ontologySuite.docgenDiagrams": {
+          "type": "string",
+          "enum": ["mermaid", "graphviz"],
+          "enumDescriptions": [
+            "Drawn in the browser by Mermaid when the page opens, as before.",
+            "Rendered to SVG when the page is built, laid out left to right, so a large class hierarchy stays legible at page width and zooms without blurring. Needs Graphviz's `dot` on PATH; without it the page falls back to Mermaid."
+          ],
+          "default": "mermaid",
+          "markdownDescription": "How *Generate Documentation* draws the page's overview diagrams (class hierarchy, alignment with external terms, object properties). `graphviz` needs the Python suite 0.33.0 or later and Graphviz's `dot`."
+        },
         "ontologySuite.checksRegistryPath": {
           "type": "string",
           "default": "",

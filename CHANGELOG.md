@@ -1,5 +1,18 @@
 # Changelog
 
+## Unreleased
+
+*Generate Documentation* gains a setting, `ontologySuite.docgenDiagrams`. Set to `graphviz`, it
+asks the Python suite (0.33.0 or later) for `docgen --diagrams graphviz`. The page's overview
+diagrams are then rendered to SVG when the page is built, laid out left to right, and shown at
+page width; each class links to its card.
+
+A large ontology's hierarchy could not be read with Mermaid at any size that fits a page. gist's
+90 classes, drawn top-down, are 5,949 units wide, so its labels were under 2 px at page width.
+Left to right they are 786 units wide, with labels around 13 px. The setting needs Graphviz's
+`dot`; without it the suite falls back to Mermaid. The default stays `mermaid`, which passes no
+new flag, so an older suite still runs.
+
 ## 0.19.4
 
 `semops-wasm-node` moves from 0.36.0 to 0.37.0, the release SemOps System's `versions.toml` names
