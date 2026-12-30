@@ -141,9 +141,11 @@ suite('Ontology Development Suite (extension host)', () => {
     }
   });
 
-  test('Run Local Checks reports a relative IRI, and still checks the rest of the file', async () => {
+  test('a relative IRI is reported where it is, and Run Local Checks still checks the rest of the file', async () => {
     // Before 0.16 one relative IRI -- which Add Subclass wrote for a bare name before 0.14.0 --
-    // made holosdb refuse the graph, and the whole run failed with no findings at all.
+    // made holosdb refuse the graph, and the whole run failed with no findings at all. From 0.16
+    // to 0.19 n3 kept it as a term and MAL-003 reported it; from 0.20 the engine reads the file
+    // and reports it as a syntax error at its place, leaving its statement out.
     const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'ontology-suite-checks-'));
     const uri = vscode.Uri.file(path.join(dir, 'damaged.ttl'));
     fs.writeFileSync(
@@ -159,15 +161,19 @@ suite('Ontology Development Suite (extension host)', () => {
     try {
       await vscode.window.showTextDocument(uri);
       await vscode.commands.executeCommand('ontologySuite.runLocalChecks');
-      let codes: string[] = [];
+      let diagnostics: vscode.Diagnostic[] = [];
+      const relative = () => diagnostics.find((d) => d.message.includes('No scheme found'));
+      const codes = () => diagnostics.map((d) => String(d.code));
       for (let attempt = 0; attempt < 30; attempt++) {
-        codes = vscode.languages.getDiagnostics(uri).map((d) => String(d.code));
-        if (codes.includes('MAL-003') && codes.includes('QUA-001')) break;
+        diagnostics = vscode.languages.getDiagnostics(uri);
+        if (relative() && codes().includes('QUA-001')) break;
         await new Promise((resolve) => setTimeout(resolve, 500));
       }
-      assert.ok(codes.includes('MAL-003'), `expected MAL-003 among ${JSON.stringify(codes)}`);
+      const found = relative();
+      assert.ok(found, `expected the relative IRI as a syntax error among ${JSON.stringify(diagnostics.map((d) => d.message))}`);
+      assert.strictEqual(found.range.start.line, 3, 'the syntax error is on the line with <hasChild>');
       // QUA-001 (a class without a label) comes from the SPARQL tier: the engines ran on the rest.
-      assert.ok(codes.includes('QUA-001'), `expected QUA-001 among ${JSON.stringify(codes)}`);
+      assert.ok(codes().includes('QUA-001'), `expected QUA-001 among ${JSON.stringify(codes())}`);
     } finally {
       await vscode.commands.executeCommand('workbench.action.closeAllEditors');
       removeTempDir(dir);
