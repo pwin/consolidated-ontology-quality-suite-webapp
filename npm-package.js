@@ -16,7 +16,7 @@
 // for several releases.
 //
 // The package is built from the same source as the extension's DSL: dsl.js bundled with
-// everything it uses (n3 included, so the package has no dependencies), and the declarations
+// everything it uses (so the package has no dependencies), and the declarations
 // ts-plugin-build.js generates for the editor. When a script runs inside VS Code, the extension's
 // own copy of the DSL runs it, whichever version of this package is installed.
 
@@ -30,7 +30,7 @@ const NAME = 'ontology-suite';
 const manifest = require('./package.json');
 
 /** The files a correct package holds; checked against `npm pack` by the CLI below and by the test. */
-const REQUIRED = ['package.json', 'README.md', 'LICENSE', 'dsl/package.json', 'dsl/index.js', 'dsl/types/scripting/dsl.d.ts', 'dsl/types/n3.d.ts'];
+const REQUIRED = ['package.json', 'README.md', 'LICENSE', 'dsl/package.json', 'dsl/index.js', 'dsl/types/scripting/dsl.d.ts', 'dsl/types/rdf/rdfjs.d.ts'];
 
 function buildNpmPackage(outDir) {
   fs.rmSync(outDir, { recursive: true, force: true });
@@ -43,8 +43,6 @@ function buildNpmPackage(outDir) {
     format: 'cjs',
     platform: 'node',
     target: 'node18',
-    // n3's ES-module build, which esbuild can trim to the DataFactory the DSL uses: 44 KB, where
-    // its CommonJS build brings its parser, store and streams too, at 413 KB.
     mainFields: ['module', 'main'],
     logLevel: 'silent',
   });

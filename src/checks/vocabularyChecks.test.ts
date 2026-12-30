@@ -1,6 +1,6 @@
 import * as fs from 'node:fs';
 import * as path from 'node:path';
-import { DataFactory } from 'n3';
+import { DataFactory } from '../rdf/rdfjs';
 import { describe, expect, it } from 'vitest';
 import { parseTurtle } from '../rdf/parseDocument';
 import { resolveImports } from '../ontology/resolveImports';

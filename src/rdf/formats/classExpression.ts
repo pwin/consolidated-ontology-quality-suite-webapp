@@ -1,4 +1,4 @@
-import { BlankNode, DataFactory, NamedNode, Quad, Term } from 'n3';
+import { BlankNode, DataFactory, NamedNode, Quad, Term } from '../rdfjs';
 import { expand, shrink, OWL, RDF, XSD } from '../vocab';
 import type { ClassExpr } from './classExpressionParser';
 
@@ -188,7 +188,7 @@ function readClassExprBody(term: Term, bySubject: Map<string, Quad[]>, ancestors
     const hasValue = get(`${OWL}hasValue`);
     if (hasValue) {
       if (hasValue.termType === 'NamedNode') return { kind: 'restriction', ...on, type: 'value', individual: hasValue.value };
-      const lit = hasValue as import('n3').Literal;
+      const lit = hasValue as import('../rdfjs').Literal;
       return { kind: 'restriction', ...on, type: 'value', literalValue: { value: lit.value, datatype: lit.datatype?.value, language: lit.language || undefined } };
     }
     const hasSelf = get(`${OWL}hasSelf`);

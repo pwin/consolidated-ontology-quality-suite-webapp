@@ -1,5 +1,5 @@
 import * as vscode from 'vscode';
-import type { Quad } from 'n3';
+import type { Quad } from '../rdf/rdfjs';
 import { readOntologyDocument } from '../rdf/parseDocument';
 import { resolveImports } from '../ontology/resolveImports';
 import { sketchQuery, renderSketchTurtle } from '../triplify/sketch';

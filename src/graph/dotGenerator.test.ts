@@ -1,14 +1,14 @@
 import { describe, expect, it } from 'vitest';
-import { Parser } from 'n3';
+import { parseOrThrow } from '../rdf/holosStore';
 import { generateDot, quadKey } from './dotGenerator';
 
-const quads = new Parser().parse(`
+const quads = parseOrThrow(`
   @prefix ex: <http://example.org/> .
   @prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .
   ex:Rex a ex:Dog ;
     rdfs:label "Rex" ;
     ex:hasOwner ex:Alice .
-`);
+`, 'turtle');
 const prefixes = { ex: 'http://example.org/', rdfs: 'http://www.w3.org/2000/01/rdf-schema#' };
 
 describe('generateDot', () => {
@@ -50,13 +50,13 @@ describe('generateDot', () => {
   });
 
   it('hideIsDefinedBy omits rdfs:isDefinedBy edges without affecting other annotation edges', () => {
-    const withIsDefinedBy = new Parser().parse(`
+    const withIsDefinedBy = parseOrThrow(`
       @prefix ex: <http://example.org/> .
       @prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .
       ex:Rex a ex:Dog ;
         rdfs:label "Rex" ;
         rdfs:isDefinedBy ex:SomeOntology .
-    `);
+    `, 'turtle');
     const shown = generateDot(withIsDefinedBy, ['http://example.org/Rex'], prefixes, { hideIsDefinedBy: false });
     const hidden = generateDot(withIsDefinedBy, ['http://example.org/Rex'], prefixes, { hideIsDefinedBy: true });
     expect(shown).toContain('ex:SomeOntology');
@@ -66,13 +66,13 @@ describe('generateDot', () => {
 
   it('hideImportedDownstream keeps an imported term as a leaf but does not expand its own quads', () => {
     // ex:Rex is local; ex:Dog and its own further structure come from an "imported" file.
-    const mixedQuads = new Parser().parse(`
+    const mixedQuads = parseOrThrow(`
       @prefix ex: <http://example.org/> .
       @prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .
       ex:Rex a ex:Dog .
       ex:Dog rdfs:label "Dog" ;
         rdfs:subClassOf ex:Animal .
-    `);
+    `, 'turtle');
     const localSubjects = new Set(['http://example.org/Rex']);
 
     const expanded = generateDot(mixedQuads, ['http://example.org/Rex'], prefixes, { hideImportedDownstream: false }, localSubjects);
@@ -86,11 +86,11 @@ describe('generateDot', () => {
   });
 
   it('hideImportedDownstream still expands a selected root subject even if it is not local', () => {
-    const mixedQuads = new Parser().parse(`
+    const mixedQuads = parseOrThrow(`
       @prefix ex: <http://example.org/> .
       @prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .
       ex:Dog rdfs:subClassOf ex:Animal .
-    `);
+    `, 'turtle');
     const localSubjects = new Set<string>(); // ex:Dog is NOT local, but it's the selected root
     const dot = generateDot(mixedQuads, ['http://example.org/Dog'], prefixes, { hideImportedDownstream: true }, localSubjects);
     expect(dot).toContain('ex:Animal');
@@ -110,8 +110,8 @@ describe('generateDot', () => {
   });
 
   it('quadKey distinguishes a literal object from a same-string resource object', () => {
-    const literalQuad = new Parser().parse('<http://ex/s> <http://ex/p> "http://ex/o" .')[0];
-    const resourceQuad = new Parser().parse('<http://ex/s> <http://ex/p> <http://ex/o> .')[0];
+    const literalQuad = parseOrThrow('<http://ex/s> <http://ex/p> "http://ex/o" .', 'ntriples')[0];
+    const resourceQuad = parseOrThrow('<http://ex/s> <http://ex/p> <http://ex/o> .', 'ntriples')[0];
     expect(quadKey(literalQuad)).not.toBe(quadKey(resourceQuad));
   });
 });

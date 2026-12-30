@@ -3,7 +3,7 @@ import { scanCuries } from './curieScan';
 import { parseSparqlPrefixes, readOntologyDocument } from '../rdf/parseDocument';
 import { buildOntologyModel, TermInfo } from '../rdf/ontologyModel';
 import { findStatementLineRange } from './statementRange';
-import type { Quad } from 'n3';
+import type { Quad } from '../rdf/rdfjs';
 
 export interface TermOccurrence {
   uri: vscode.Uri;

@@ -29,7 +29,7 @@ import * as path from 'node:path';
 // _resolveFilename ... which has only a getter") -- confirmed by hitting exactly that error.
 // This form compiles to a plain `require('node:module')`, giving the real, mutable object.
 import Module = require('node:module');
-import type { Quad } from 'n3';
+import type { Quad } from '../rdf/rdfjs';
 
 const dslPath = path.join(__dirname, 'dsl.js');
 
@@ -63,7 +63,7 @@ function toPlainQuad(q: Quad): PlainQuad {
     oType: q.object.termType as 'NamedNode' | 'BlankNode' | 'Literal',
   };
   if (q.object.termType === 'Literal') {
-    const lit = q.object as import('n3').Literal;
+    const lit = q.object as import('../rdf/rdfjs').Literal;
     if (lit.language) base.language = lit.language;
     else base.datatype = lit.datatype.value;
   }

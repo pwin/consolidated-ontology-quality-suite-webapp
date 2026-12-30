@@ -1,4 +1,4 @@
-import { DataFactory, Quad, Literal } from 'n3';
+import { DataFactory, Quad, Literal } from '../rdf/rdfjs';
 import { resolveTermName, shrink, WELL_KNOWN_PREFIXES } from '../rdf/vocab';
 import { serializeRdf } from '../rdf/serialization';
 import { ClassExpr, classExprToRdf, mapClassExprNames } from '../rdf/formats/classExpression';

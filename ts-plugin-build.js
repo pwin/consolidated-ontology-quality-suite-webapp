@@ -17,10 +17,11 @@ const SRC = path.join(__dirname, 'src');
  * Writes declarations for scripting/dsl.ts, and for the files its types come from, under
  * `outDir` (scripting/dsl.d.ts is the one the plugin resolves the import to).
  *
- * Those types include n3's Quad and Term, which in this repo come from the ambient
- * `declare module 'n3'` in src/types-n3.d.ts. The declarations import them from a module copy
- * of it, n3.d.ts, instead: shipped as it is, that ambient declaration would apply to every file
- * in the user's project and collide with any n3 typings of their own.
+ * Those types include the RDF terms and quads of src/rdf/rdfjs.ts, which declares them itself
+ * rather than importing them from a package, so the declarations written here are complete as
+ * they are: nothing in them needs a package the user's project may not have. (Until 0.20.0 they
+ * were n3's, from an ambient `declare module 'n3'`, and a module copy of it was written beside
+ * them.)
  */
 function writeDslTypes(outDir) {
   fs.rmSync(outDir, { recursive: true, force: true });
@@ -37,52 +38,14 @@ function writeDslTypes(outDir) {
     rootDir: SRC,
     outDir,
   };
-  const program = ts.createProgram([path.join(SRC, 'scripting', 'dsl.ts'), path.join(SRC, 'types-n3.d.ts')], options);
-  const emitted = program.emit(undefined, undefined, undefined, true, { afterDeclarations: [importN3Relatively] });
+  const program = ts.createProgram([path.join(SRC, 'scripting', 'dsl.ts')], options);
+  const emitted = program.emit(undefined, undefined, undefined, true);
   const diagnostics = [...ts.getPreEmitDiagnostics(program), ...emitted.diagnostics];
   if (diagnostics.length > 0) {
     throw new Error(
       ts.formatDiagnostics(diagnostics, { getCanonicalFileName: (f) => f, getCurrentDirectory: () => __dirname, getNewLine: () => '\n' }),
     );
   }
-  fs.writeFileSync(path.join(outDir, 'n3.d.ts'), n3AsModule());
-}
-
-/** Points each `'n3'` import in a declaration file at the n3.d.ts written next to it. */
-function importN3Relatively(context) {
-  const f = context.factory;
-  return (file) => {
-    if (!ts.isSourceFile(file)) return file;
-    const source = ts.getOriginalNode(file).fileName;
-    const relative = path.relative(path.dirname(source), path.join(SRC, 'n3')).replace(/\\/g, '/');
-    const specifier = () => f.createStringLiteral(relative.startsWith('.') ? relative : `./${relative}`);
-    const isN3 = (node) => node !== undefined && ts.isStringLiteral(node) && node.text === 'n3';
-    const visit = (node) => {
-      if (ts.isImportDeclaration(node) && isN3(node.moduleSpecifier)) {
-        return f.updateImportDeclaration(node, node.modifiers, node.importClause, specifier(), node.attributes);
-      }
-      if (ts.isExportDeclaration(node) && isN3(node.moduleSpecifier)) {
-        return f.updateExportDeclaration(node, node.modifiers, node.isTypeOnly, node.exportClause, specifier(), node.attributes);
-      }
-      if (ts.isImportTypeNode(node) && ts.isLiteralTypeNode(node.argument) && isN3(node.argument.literal)) {
-        const updated = f.updateImportTypeNode(node, f.createLiteralTypeNode(specifier()), node.attributes, node.qualifier, node.typeArguments, node.isTypeOf);
-        return ts.visitEachChild(updated, visit, context);
-      }
-      return ts.visitEachChild(node, visit, context);
-    };
-    return ts.visitNode(file, visit);
-  };
-}
-
-/** src/types-n3.d.ts's `declare module 'n3' { ... }`, as the body of a module file. */
-function n3AsModule() {
-  const file = path.join(SRC, 'types-n3.d.ts');
-  const source = ts.createSourceFile(file, fs.readFileSync(file, 'utf8'), ts.ScriptTarget.Latest, true);
-  const n3 = source.statements.find((s) => ts.isModuleDeclaration(s) && ts.isStringLiteral(s.name) && s.name.text === 'n3');
-  if (!n3 || !n3.body || !ts.isModuleBlock(n3.body)) throw new Error(`${file} no longer declares module 'n3'`);
-  const { statements } = n3.body;
-  const body = source.text.slice(statements.pos, statements.end).trim().replace(/^ {2}/gm, '');
-  return `// Generated from src/types-n3.d.ts by ts-plugin-build.js.\n${body}\n`;
 }
 
 /**

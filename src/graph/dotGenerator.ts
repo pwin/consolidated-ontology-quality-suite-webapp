@@ -1,4 +1,4 @@
-import type { Quad } from 'n3';
+import type { Quad } from '../rdf/rdfjs';
 import { RDF, RDFS_COMMENT, RDFS_LABEL, RDFS_ISDEFINEDBY } from '../rdf/vocab';
 import { shrink } from '../rdf/vocab';
 
@@ -165,7 +165,7 @@ function dotQuote(s: string): string {
 
 /** Stable per-triple identity for diffing an asserted graph against a reasoner's closure (see graphView.ts's "Show inferred" option) -- literal-aware so a literal and a same-string resource can't collide. */
 export function quadKey(q: Quad): string {
-  const objectKey = q.object.termType === 'Literal' ? `"${q.object.value}"@${(q.object as import('n3').Literal).language ?? ''}^^${(q.object as import('n3').Literal).datatype?.value ?? ''}` : q.object.value;
+  const objectKey = q.object.termType === 'Literal' ? `"${q.object.value}"@${(q.object as import('../rdf/rdfjs').Literal).language ?? ''}^^${(q.object as import('../rdf/rdfjs').Literal).datatype?.value ?? ''}` : q.object.value;
   return `${q.subject.value}|${q.predicate.value}|${objectKey}`;
 }
 

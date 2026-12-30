@@ -1,4 +1,4 @@
-import type { Quad, Literal } from 'n3';
+import type { Quad, Literal } from '../rdfjs';
 import { parseKeepingGoing } from '../holosStore';
 import type { ParseResult } from './types';
 

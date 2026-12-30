@@ -1,4 +1,4 @@
-import { BlankNode, DataFactory, NamedNode, Quad, Quad_Object } from 'n3';
+import { BlankNode, DataFactory, NamedNode, Quad, Quad_Object } from '../rdf/rdfjs';
 import {
   RDF_TYPE,
   RDFS_LABEL,

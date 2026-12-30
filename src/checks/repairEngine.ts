@@ -1,6 +1,6 @@
 import * as fs from 'node:fs';
 import * as path from 'node:path';
-import { Quad } from 'n3';
+import { Quad } from '../rdf/rdfjs';
 import { deskolemise, skolemise, storeQuads, storeWithQuads } from '../rdf/holosStore';
 import type { ResultRow } from '../types';
 import { localName } from './registryLoader';
@@ -221,7 +221,7 @@ function quadKey(q: Quad): string {
 
 function termKeyN3(t: Quad['object']): string {
   if (t.termType === 'Literal') {
-    const lit = t as import('n3').Literal;
+    const lit = t as import('../rdf/rdfjs').Literal;
     return `"${lit.value}"@${lit.language ?? ''}^^${lit.datatype?.value ?? ''}`;
   }
   return t.value;

@@ -1,4 +1,4 @@
-import type { Quad, Term } from 'n3';
+import { termEquals, type Quad, type Term } from '../rdf/rdfjs';
 import type { ResultRow } from '../types';
 
 /**
@@ -15,7 +15,9 @@ import type { ResultRow } from '../types';
  * - MAL-003: an IRI with no scheme, such as `<hasChild>`. No OWL tool reads a relative IRI as the
  *   term it was meant to name, and holosdb refuses a graph that has one, so Local Checks runs
  *   its engines without those triples (withoutRelativeIris). Add Subclass wrote a bare name this
- *   way before 0.14.0.
+ *   way before 0.14.0. Since 0.20.0 the engine reads every document and reports a relative IRI in
+ *   one as a syntax error at its place, leaving its statement out; this check catches one in
+ *   quads that came from anywhere else.
  */
 
 const OWL = 'http://www.w3.org/2002/07/owl#';
@@ -52,7 +54,7 @@ export function runMalformedChecks(quads: Quad[]): ResultRow[] {
   const owner = (node: Term): { focusNode: string; focusIsBlank: boolean } => {
     if (node.termType !== 'BlankNode') return { focusNode: node.value, focusIsBlank: false };
     const use = quads.find(
-      (q) => q.object.equals(node) && q.subject.termType === 'NamedNode' && (q.predicate.value === `${RDFS}subClassOf` || q.predicate.value === `${OWL}equivalentClass`),
+      (q) => termEquals(q.object, node) && q.subject.termType === 'NamedNode' && (q.predicate.value === `${RDFS}subClassOf` || q.predicate.value === `${OWL}equivalentClass`),
     );
     return use ? { focusNode: use.subject.value, focusIsBlank: false } : { focusNode: node.value, focusIsBlank: true };
   };

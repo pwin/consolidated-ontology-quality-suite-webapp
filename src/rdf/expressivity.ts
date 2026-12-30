@@ -1,4 +1,4 @@
-import type { Quad } from 'n3';
+import type { Quad } from './rdfjs';
 import { OWL, RDFS } from './vocab';
 
 export type Owl2Profile = 'EL' | 'QL' | 'RL';

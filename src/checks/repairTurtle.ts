@@ -6,7 +6,7 @@
  * A hand-written serialiser on the path *into* a user's file is worth a test, because anything
  * it drops is data loss that reads as a tidy diff. Same reasoning as `projectStandardsCore`.
  */
-import type { Quad } from 'n3';
+import type { Quad } from '../rdf/rdfjs';
 import { shrink } from '../rdf/vocab';
 
 /**
@@ -45,7 +45,7 @@ function shrinkTerm(iri: string, prefixes: Record<string, string>): string {
 
 function renderObject(term: Quad['object'], prefixes: Record<string, string>): string {
   if (term.termType === 'Literal') {
-    const lit = term as import('n3').Literal;
+    const lit = term as import('../rdf/rdfjs').Literal;
     const escaped = lit.value.replace(/\\/g, '\\\\').replace(/"/g, '\\"');
     // Direction before language, because a literal with a base direction has *both* and
     // the language branch alone silently drops it -- rewriting `"x"@ar--rtl` as `"x"@ar`

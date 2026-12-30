@@ -16,7 +16,7 @@ import {
   SH_PATH,
 } from '../rdf/vocab';
 import type { ResultRow } from '../types';
-import type { Quad } from 'n3';
+import type { Quad } from '../rdf/rdfjs';
 
 /**
  * Predicates whose NamedNode object is itself a term reference (a class/property IRI that

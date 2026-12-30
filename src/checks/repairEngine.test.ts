@@ -1,6 +1,6 @@
 import * as fs from 'node:fs';
 import * as path from 'node:path';
-import { DataFactory } from 'n3';
+import { DataFactory } from '../rdf/rdfjs';
 import { describe, expect, it } from 'vitest';
 import { buildRepairUpdate, computeRepair, hasRepairTemplate, humanizeLocalName } from './repairEngine';
 import { DEFAULT_PROJECT_STANDARDS, ProjectStandards } from './projectStandardsCore';
@@ -111,7 +111,7 @@ describe('computeRepair', () => {
     expect(outcome?.addedQuads).toHaveLength(1);
     const [added] = outcome!.addedQuads;
     expect(added.object.value).toBe('has Owner');
-    expect((added.object as import('n3').Literal).language).toBe('en');
+    expect((added.object as import('../rdf/rdfjs').Literal).language).toBe('en');
   });
 
   it('MDL-003: replaces owl:Class with the project-standard category class (replace-kind, project standards complete the repair)', () => {
@@ -161,13 +161,13 @@ describe('computeRepair', () => {
     const row = { checkId: 'STY-003', focusNode: 'http://ex/Dog', path: null, value: null };
     const outcome = computeRepair(repairsRoot, row, quads, {}, standards);
     expect(outcome?.removedQuads).toHaveLength(1);
-    expect((outcome!.removedQuads[0].object as import('n3').Literal).language).toBe('');
+    expect((outcome!.removedQuads[0].object as import('../rdf/rdfjs').Literal).language).toBe('');
     expect(outcome?.addedQuads).toHaveLength(1);
-    const added = outcome!.addedQuads[0].object as import('n3').Literal;
+    const added = outcome!.addedQuads[0].object as import('../rdf/rdfjs').Literal;
     expect(added.value).toBe('Dog');
     expect(added.language).toBe('en');
     // The already-tagged French label must survive untouched.
-    expect(outcome?.resultQuads.some((q) => (q.object as import('n3').Literal).language === 'fr')).toBe(true);
+    expect(outcome?.resultQuads.some((q) => (q.object as import('../rdf/rdfjs').Literal).language === 'fr')).toBe(true);
   });
 
   it('PRJ-REQUIRED: only auto-fixes label-like predicates, leaving structural ones (e.g. rdfs:domain) unfixed', () => {
@@ -190,7 +190,7 @@ describe('computeRepair', () => {
   });
 
   it('is a safe no-op when the target triple is not present in the given document quads (e.g. declared only in an imported file)', () => {
-    const quads: import('n3').Quad[] = [];
+    const quads: import('../rdf/rdfjs').Quad[] = [];
     const row = { checkId: 'MDL-001', focusNode: 'http://ex/isOwnerOf', path: null, value: 'http://ex/hasOwner' };
     const outcome = computeRepair(repairsRoot, row, quads, {}, standards);
     expect(outcome?.removedQuads).toHaveLength(0);

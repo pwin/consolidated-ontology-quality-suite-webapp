@@ -142,10 +142,11 @@ describe('resolveRestrictionNames', () => {
   const render = (expr: ReturnType<typeof parseClassExpressionStrict>) =>
     renderAddClassWithParentsTurtle({ className: 'Parent', label: 'Parent', prefix: 'ex', parentIris: [], restrictionExpr: expr }, prefixes, '');
 
-  it("puts a bare name where the new class goes, which unresolved was written as a relative IRI", async () => {
-    // The Outline's own prompt suggests "hasChild some Person".
+  it("puts a bare name where the new class goes, which unresolved n3 wrote as a relative IRI", async () => {
+    // The Outline's own prompt suggests "hasChild some Person". Unresolved, the engine refuses
+    // to write `<hasChild>` at all, where n3 wrote it into the file.
     const typed = parseClassExpressionStrict('hasChild some Person');
-    expect(await render(typed)).toContain('<hasChild>');
+    await expect(render(typed)).rejects.toThrow(/No scheme found/);
 
     const resolved = resolveRestrictionNames(typed, prefixes, 'ex');
     expect(resolved).toEqual({ kind: 'restriction', property: `${EX}hasChild`, type: 'some', filler: { kind: 'class', iri: `${EX}Person` } });

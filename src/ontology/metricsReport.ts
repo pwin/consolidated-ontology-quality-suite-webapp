@@ -1,4 +1,4 @@
-import type { Quad } from 'n3';
+import type { Quad } from '../rdf/rdfjs';
 import { analyzeExpressivity } from '../rdf/expressivity';
 import { computeMetrics } from '../rdf/metrics';
 

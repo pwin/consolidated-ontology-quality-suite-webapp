@@ -1,10 +1,10 @@
 import { describe, expect, it } from 'vitest';
 import { parseTurtle, readOntologyDocument } from './parseDocument';
-import { parseN3Family, RECOVERY_MAX_CHARS } from './formats/n3Family';
+import { parseN3Family } from './formats/n3Family';
 
 /**
- * n3 stops at the first syntax error. Until 0.19.0 a document with one mistake therefore held
- * no quads at all; the engine's tolerant parse now picks up after n3 refuses one.
+ * The engine's tolerant parse keeps going past a syntax error. (Until 0.19.0 n3 alone read these
+ * documents, stopping at the first mistake, so a document with one held no quads at all.)
  */
 describe('a Turtle-family document with a syntax error', () => {
   const broken = [
@@ -33,11 +33,11 @@ describe('a Turtle-family document with a syntax error', () => {
     expect(doc.errors[0].column).toBeGreaterThan(0);
   });
 
-  it('hands back n3 terms, a directional string included', async () => {
+  it('hands back rdf-js terms with `equals`, a directional string included', async () => {
     const doc = await readOntologyDocument('broken.ttl', broken.replace('"unterminated ;', 'ex:x ex:y'));
     const kept = doc.quads.find((q) => q.subject.value === 'http://example.org/after');
     expect(kept).toBeDefined();
-    // n3's own objects, as every other path produces, so `.equals` and friends work.
+    // Made by rdf/rdfjs's factory, as every other path's are, so `.equals` works.
     expect(kept!.object.equals(kept!.object)).toBe(true);
     expect(kept!.object).toMatchObject({ value: 'kept', language: 'ar', direction: 'rtl' });
   });
@@ -65,19 +65,28 @@ describe('a Turtle-family document with a syntax error', () => {
     expect(doc.errors).toHaveLength(1);
   });
 
-  it('leaves a document too large to parse twice as n3 had it', () => {
-    const big = `${'# padding\n'.repeat(Math.ceil(RECOVERY_MAX_CHARS / 10) + 1)}@prefix ex: <http://example.org/> .\nex:a ex:p ex:b ex:c .\nex:d ex:p ex:e .\n`;
+  it('keeps going past a mistake in a large document, as in a small one', () => {
+    // Until 0.20.0 a document over 2 MB that n3 refused was not read again by the engine, and
+    // held no quads; the engine is the only reader now, at any size.
+    const big = `${'# padding\n'.repeat(250_000)}@prefix ex: <http://example.org/> .\nex:a ex:p .\nex:d ex:p ex:e .\n`;
     const doc = parseN3Family(big, 'turtle');
-    expect(doc.quads).toEqual([]);
+    expect(doc.quads.map((q) => q.subject.value)).toEqual(['http://example.org/d']);
     expect(doc.errors).toHaveLength(1);
-    expect(doc.errors[0].column).toBeUndefined();
+    expect(doc.errors[0].line).toBe(250_001);
   });
 
-  it('parses a well-formed document with n3 alone', () => {
-    const doc = parseN3Family('<http://example.org/a> <http://example.org/p> <relative> .\n', 'turtle');
-    // n3 keeps a relative IRI, for checks/malformed to report; the engine would refuse it.
-    expect(doc.errors).toEqual([]);
-    expect(doc.quads[0].object.value).toBe('relative');
+  it('reports a relative IRI where it is, and leaves its statement out', () => {
+    // With no base, a relative IRI names nothing (RFC 3986, section 5.1), and the engine reports
+    // it as the mistake it is. n3 kept it as a term, which checks/malformed reported as MAL-003.
+    const doc = parseN3Family(
+      '<http://example.org/a> <http://example.org/p> <relative> .\n<http://example.org/b> <http://example.org/p> <http://example.org/c> .\n',
+      'turtle',
+    );
+    expect(doc.quads.map((q) => q.subject.value)).toEqual(['http://example.org/b']);
+    expect(doc.errors).toHaveLength(1);
+    // Zero-based: the column of the `<` that opens `<relative>`.
+    expect(doc.errors[0]).toMatchObject({ line: 0, column: 46 });
+    expect(doc.errors[0].message).toContain('No scheme found in an absolute IRI');
   });
 });
 
@@ -92,13 +101,13 @@ describe('parseTurtle', () => {
     expect(doc.prefixes.ex).toBe('http://example.org/');
   });
 
-  it('reports a line-numbered error but still recovers declared prefixes', () => {
+  it('reports each mistake with its line, and still recovers declared prefixes', () => {
     const doc = parseTurtle(
       'test://doc',
       '@prefix ex: <http://example.org/> .\nex:a ex:b .\nex:bad',
     );
-    expect(doc.errors).toHaveLength(1);
-    expect(doc.errors[0].line).toBeGreaterThanOrEqual(0);
+    // The object missing on the second line, and the statement the file ends in the middle of.
+    expect(doc.errors.map((e) => e.line)).toEqual([1, 2]);
     expect(doc.prefixes.ex).toBe('http://example.org/');
   });
 });

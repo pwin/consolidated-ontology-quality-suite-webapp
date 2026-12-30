@@ -1,4 +1,4 @@
-import { DataFactory, Quad } from 'n3';
+import { DataFactory, Quad } from '../rdfjs';
 import { buildOntologyModel } from '../ontologyModel';
 import { expand, shrink, OWL, RDF, RDFS, SKOS } from '../vocab';
 import { classExprToRdf, parseClassExpression, rdfToClassExpr, renderClassExpression } from './classExpression';

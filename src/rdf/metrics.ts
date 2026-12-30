@@ -1,4 +1,4 @@
-import type { Quad } from 'n3';
+import type { Quad } from './rdfjs';
 import { buildOntologyModel, OntologyModel } from './ontologyModel';
 import { RDFS_SUBCLASS_OF } from './vocab';
 

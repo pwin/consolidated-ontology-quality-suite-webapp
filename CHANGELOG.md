@@ -1,5 +1,41 @@
 # Changelog
 
+## 0.20.0
+
+`semops-wasm-node` moves from 0.37.2 to 0.38.0. One thing it changes reaches the extension:
+`STRDT` keeps the lexical form and datatype it is given (pwin/SemopsSystem#171). The CSV profiler
+types the columns of the TARQL query it writes with `STRDT`, so the Query Workbench's preview now
+shows a cell as the CSV writes it (`"5000.00"^^xsd:decimal`, `"0"^^xsd:boolean`), where it showed
+the canonical form (`"5000"`, `"false"`). The checks don't use `STRDT` on values (TQL-005 reads a
+BIND's kind, not its form), so Local Checks reports what it did on 0.37.2.
+
+**The extension reads and writes RDF with its own engine alone.** n3 is gone: SemOps System's
+`semops-wasm-node` now parses Turtle, TriG, N-Triples and N-Quads and writes every document,
+where n3 used to parse first and the engine only read a document n3 refused. Terms and quads are
+made by the extension's own rdf-js factory (`src/rdf/rdfjs.ts`), so `equals` works on every term as
+before.
+
+What changes for a document:
+
+- **A relative IRI is a syntax error, reported where it is.** `<hasChild>`, with no base to resolve
+  it against, names nothing (RFC 3986, section 5.1). The engine marks it at its place and leaves
+  its statement out, as it does any other mistake. n3 kept it as a term, which MAL-003 then reported.
+  MAL-003 stays, for quads that come from anywhere else.
+- **Every mistake is reported**, not only the first, and a document over 2 MB keeps what parses
+  around a mistake. n3 stopped at the first error, and a document that large was not read again by
+  the engine, so it held no quads.
+- **Nothing writes a relative IRI into a file.** Asked to, the engine refuses: the Add Subclass bug
+  fixed in 0.14.0 could not come back.
+
+The DSL's npm package (`ontology-suite/dsl`) declares its RDF types in `dsl/types/rdf/rdfjs.d.ts`,
+member for member as `@rdfjs/types` has them, in place of 0.19's `dsl/types/n3.d.ts`, and its
+bundle has no n3 in it. `build().quads` is still accepted wherever an RDF/JS `Quad` is.
+
+The engine is the slower of the two on a document that parses (gist's 2,533 quads: 10.2 ms to parse
+against n3's 4.6 ms, 9.6 ms to write against 0.8 ms). On an edit nobody sees the difference. Most
+of it is carrying terms across to JavaScript rather than reading or writing RDF, which
+pwin/SemopsSystem#173 is to reduce.
+
 ## 0.19.5
 
 `semops-wasm-node` moves from 0.37.0 to 0.37.2. 0.37.1 fixes aggregates and `DISTINCT ?p` under

@@ -1,6 +1,6 @@
 import * as fs from 'node:fs';
 import * as path from 'node:path';
-import { Parser } from 'n3';
+import { parseOrThrow } from '../rdf/holosStore';
 
 export interface CheckDef {
   id: string;
@@ -102,7 +102,7 @@ export function shapeCheckIds(registry: Registry): Set<string> {
   for (const file of registry.shaclFiles) {
     let quads;
     try {
-      quads = new Parser().parse(fs.readFileSync(file, 'utf8'));
+      quads = parseOrThrow(fs.readFileSync(file, 'utf8'), 'turtle');
     } catch {
       continue; // a file that does not parse runs nothing; the SHACL tier reports it when it runs
     }

@@ -676,14 +676,14 @@ const REPAIR_DIFF_PREVIEW_LIMIT = 8;
 
 /** Renders the exact triples a repair would add/remove, CURIE-shrunk, for the confirmation modal -- the user sees precisely what's about to change before authorizing it. */
 function describeRepairDiff(outcome: RepairOutcome, prefixes: Record<string, string>): string {
-  const term = (t: import('n3').Quad['object']): string => {
+  const term = (t: import('./rdf/rdfjs').Quad['object']): string => {
     if (t.termType === 'Literal') {
-      const lit = t as import('n3').Literal;
+      const lit = t as import('./rdf/rdfjs').Literal;
       return lit.language ? `"${lit.value}"@${lit.language}` : `"${lit.value}"`;
     }
     return shrink(t.value, prefixes);
   };
-  const renderQuad = (q: import('n3').Quad) => `${shrink(q.subject.value, prefixes)} ${shrink(q.predicate.value, prefixes)} ${term(q.object)}`;
+  const renderQuad = (q: import('./rdf/rdfjs').Quad) => `${shrink(q.subject.value, prefixes)} ${shrink(q.predicate.value, prefixes)} ${term(q.object)}`;
 
   const lines: string[] = [];
   for (const q of outcome.removedQuads.slice(0, REPAIR_DIFF_PREVIEW_LIMIT)) lines.push(`- ${renderQuad(q)}`);
