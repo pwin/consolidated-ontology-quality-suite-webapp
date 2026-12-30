@@ -1,6 +1,13 @@
 # Changelog
 
-## Unreleased
+## 0.20.0
+
+`semops-wasm-node` moves from 0.37.2 to 0.38.0. One thing it changes reaches the extension:
+`STRDT` keeps the lexical form and datatype it is given (pwin/SemopsSystem#171). The CSV profiler
+types the columns of the TARQL query it writes with `STRDT`, so the Query Workbench's preview now
+shows a cell as the CSV writes it (`"5000.00"^^xsd:decimal`, `"0"^^xsd:boolean`), where it showed
+the canonical form (`"5000"`, `"false"`). The checks don't use `STRDT` on values (TQL-005 reads a
+BIND's kind, not its form), so Local Checks reports what it did on 0.37.2.
 
 **The extension reads and writes RDF with its own engine alone.** n3 is gone: SemOps System's
 `semops-wasm-node` now parses Turtle, TriG, N-Triples and N-Quads and writes every document,
