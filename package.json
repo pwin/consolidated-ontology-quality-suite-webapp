@@ -383,7 +383,10 @@
         },
         "ontologySuite.docgenDiagrams": {
           "type": "string",
-          "enum": ["mermaid", "graphviz"],
+          "enum": [
+            "mermaid",
+            "graphviz"
+          ],
           "enumDescriptions": [
             "Drawn in the browser by Mermaid when the page opens, as before.",
             "Rendered to SVG when the page is built, laid out left to right, so a large class hierarchy stays legible at page width and zooms without blurring. Needs Graphviz's `dot` on PATH; without it the page falls back to Mermaid."
@@ -512,7 +515,6 @@
     "@resvg/resvg-wasm": "^2.6.2",
     "@viz-js/viz": "^3.28.0",
     "esbuild": "^0.28.1",
-    "n3": "^2.1.1",
     "semops-wasm-node": "^0.37.2"
   },
   "homepage": "https://github.com/pwin/consolidated-ontology-quality-suite-webapp#readme",

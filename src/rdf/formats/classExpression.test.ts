@@ -3,7 +3,7 @@ import * as path from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { classExprToRdf, parseClassExpression, rdfToClassExpr, renderClassExpression } from './classExpression';
 import { parseRdf, serializeRdf } from '../serialization';
-import { DataFactory, type Quad } from 'n3';
+import { DataFactory, termEquals, type Quad } from '../rdfjs';
 
 const prefixes = { ex: 'http://example.org/demo#' };
 
@@ -75,9 +75,9 @@ describe('a restriction on an inverse property', () => {
     const owl = 'http://www.w3.org/2002/07/owl#';
     const out: Quad[] = [];
     const restriction = classExprToRdf(parseClassExpression('inverse ex:hasPart some ex:Car')!, prefixes, out);
-    const onProperty = out.find((q) => q.subject.equals(restriction) && q.predicate.value === `${owl}onProperty`)!.object;
+    const onProperty = out.find((q) => termEquals(q.subject, restriction) && q.predicate.value === `${owl}onProperty`)!.object;
     expect(onProperty.termType).toBe('BlankNode');
-    expect(out.filter((q) => q.subject.equals(onProperty)).map((q) => [q.predicate.value, q.object.value])).toEqual([[`${owl}inverseOf`, 'http://example.org/demo#hasPart']]);
+    expect(out.filter((q) => termEquals(q.subject, onProperty)).map((q) => [q.predicate.value, q.object.value])).toEqual([[`${owl}inverseOf`, 'http://example.org/demo#hasPart']]);
   });
 });
 

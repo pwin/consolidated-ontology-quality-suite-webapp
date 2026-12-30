@@ -1,4 +1,4 @@
-import type { Quad } from 'n3';
+import type { Quad } from '../rdf/rdfjs';
 import type { ResultRow } from '../types';
 import { RDF_TYPE, expand, shrink, WELL_KNOWN_PREFIXES } from '../rdf/vocab';
 

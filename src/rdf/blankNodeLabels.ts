@@ -1,4 +1,4 @@
-import { BlankNode, DataFactory, Quad } from 'n3';
+import { BlankNode, DataFactory, Quad } from './rdfjs';
 
 const { blankNode, quad } = DataFactory;
 

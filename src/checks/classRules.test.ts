@@ -1,4 +1,4 @@
-import { DataFactory } from 'n3';
+import { DataFactory } from '../rdf/rdfjs';
 import { describe, expect, it } from 'vitest';
 import { evaluateClassRules, ClassRulesConfig } from './classRules';
 

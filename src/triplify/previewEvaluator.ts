@@ -1,4 +1,4 @@
-import type { Quad } from 'n3';
+import type { Quad } from '../rdf/rdfjs';
 import { HolosStore, storeWithQuads } from '../rdf/holosStore';
 import type { CsvSample } from '../types';
 
@@ -25,7 +25,7 @@ export interface PreviewResult {
  * The engine iterates every sampled row in a single query execution rather
  * than one execution per row.
  */
-export function evaluatePreview(queryText: string, csv: CsvSample, ontologyQuads: import('n3').Quad[] = []): PreviewResult {
+export function evaluatePreview(queryText: string, csv: CsvSample, ontologyQuads: import('../rdf/rdfjs').Quad[] = []): PreviewResult {
   const skippedColumns = csv.headers.filter((h) => !VALID_SPARQL_VAR.test(h));
   const usableHeaders = csv.headers.filter((h) => VALID_SPARQL_VAR.test(h));
 

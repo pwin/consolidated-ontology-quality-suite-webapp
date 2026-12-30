@@ -6,7 +6,8 @@
  * anything it drops is data loss in a file, and a dropped field reads as a tidy diff.
  */
 import { describe, expect, it } from 'vitest';
-import { DataFactory, Parser } from 'n3';
+import { parseOrThrow } from '../rdf/holosStore';
+import { DataFactory } from '../rdf/rdfjs';
 import { renderAddedQuadsTurtle } from './repairTurtle';
 
 const { namedNode, literal, blankNode, quad } = DataFactory;
@@ -16,8 +17,7 @@ describe('renderAddedQuadsTurtle', () => {
   it('keeps an RDF 1.2 base direction, which the language branch alone dropped', () => {
     // Built by parsing, because that is how a direction-tagged literal reaches this code --
     // from the document, not from a repair template.
-    const [parsed] = new Parser({ format: 'N-Triples' })
-      .parse('<http://ex/Thing> <http://www.w3.org/2000/01/rdf-schema#label> "مرحبا"@ar--rtl .');
+    const [parsed] = parseOrThrow('<http://ex/Thing> <http://www.w3.org/2000/01/rdf-schema#label> "مرحبا"@ar--rtl .', 'ntriples');
     const block = renderAddedQuadsTurtle([parsed], PREFIXES);
     expect(block).toContain('@ar--rtl');
     // The failure this replaces: the direction gone and the datatype silently changed from

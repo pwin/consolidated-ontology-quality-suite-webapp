@@ -1,6 +1,6 @@
 import * as fs from 'node:fs';
 import * as path from 'node:path';
-import { Quad } from 'n3';
+import { Quad } from '../rdf/rdfjs';
 import { constructedQuads, RdfQuad, RdfTerm, storeWithQuads } from '../rdf/holosStore';
 import { localName, Registry } from './registryLoader';
 import { renderPathExpression } from './pathExpression';

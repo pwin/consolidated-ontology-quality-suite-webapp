@@ -1,4 +1,4 @@
-import type { Quad } from 'n3';
+import type { Quad } from '../rdf/rdfjs';
 import type { ResultRow } from '../types';
 
 const XSD = 'http://www.w3.org/2001/XMLSchema#';
@@ -34,7 +34,7 @@ export function runLiteralTypingChecks(quads: Quad[]): ResultRow[] {
 
   for (const q of quads) {
     if (q.object.termType !== 'Literal') continue;
-    const literal = q.object as import('n3').Literal;
+    const literal = q.object as import('../rdf/rdfjs').Literal;
     const datatype = literal.datatype?.value;
     if (!datatype || !datatype.startsWith(XSD)) continue;
 

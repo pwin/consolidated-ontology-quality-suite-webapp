@@ -1,10 +1,11 @@
 import { describe, expect, it } from 'vitest';
-import { Parser } from 'n3';
+import { parseOrThrow } from './holosStore';
 import { analyzeExpressivity } from './expressivity';
 
 function quadsFor(ttl: string) {
-  return new Parser().parse(
+  return parseOrThrow(
     `@prefix ex: <http://example.org/> .\n@prefix owl: <http://www.w3.org/2002/07/owl#> .\n@prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .\n@prefix xsd: <http://www.w3.org/2001/XMLSchema#> .\n${ttl}`,
+    'turtle',
   );
 }
 

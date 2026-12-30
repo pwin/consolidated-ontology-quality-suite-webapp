@@ -1,7 +1,7 @@
 import * as fs from 'node:fs';
 import * as path from 'node:path';
 import { describe, expect, it } from 'vitest';
-import type { Quad } from 'n3';
+import { DataFactory, type Quad } from '../rdf/rdfjs';
 import { runMalformedChecks, withoutRelativeIris } from './malformed';
 import { parseRdf } from '../rdf/serialization';
 import { storeWithQuads } from '../rdf/holosStore';
@@ -19,6 +19,17 @@ async function quadsOf(turtle: string): Promise<Quad[]> {
   const parsed = await parseRdf(PREFIXES + turtle, 'turtle');
   expect(parsed.errors).toEqual([]);
   return parsed.quads as Quad[];
+}
+
+/**
+ * Quads with relative IRIs in them: `<rel:hasChild>` in `turtle` becomes the relative IRI
+ * `<hasChild>`. The engine refuses a relative IRI in a document, so these are made after the
+ * parse, as a quad could reach the check from anywhere other than a document.
+ */
+async function quadsWithRelativeIris(turtle: string): Promise<Quad[]> {
+  const relative = <T extends Quad['subject'] | Quad['predicate'] | Quad['object']>(t: T): T =>
+    t.termType === 'NamedNode' && t.value.startsWith('rel:') ? (DataFactory.namedNode(t.value.slice(4)) as T) : t;
+  return (await quadsOf(turtle)).map((q) => DataFactory.quad(relative(q.subject), relative(q.predicate), relative(q.object), q.graph));
 }
 
 const found = (quads: Quad[]) => runMalformedChecks(quads).map((r) => [r.checkId, r.focusNode.replace(EX, 'ex:'), r.value?.replace(new RegExp(EX, 'g'), 'ex:')]);
@@ -60,7 +71,7 @@ describe('MAL-002: a restriction on more than one property', () => {
 
 describe('MAL-003: an IRI with no scheme', () => {
   it('is reported once per relative IRI, at the class whose restriction uses it, as Add Subclass wrote before 0.14.0', async () => {
-    const quads = await quadsOf('ex:Parent a owl:Class ; rdfs:subClassOf [ a owl:Restriction ; owl:onProperty <hasChild> ; owl:someValuesFrom <Person> ] .');
+    const quads = await quadsWithRelativeIris('ex:Parent a owl:Class ; rdfs:subClassOf [ a owl:Restriction ; owl:onProperty <rel:hasChild> ; owl:someValuesFrom <rel:Person> ] .');
     expect(found(quads)).toEqual([
       ['MAL-003', 'ex:Parent', 'hasChild'],
       ['MAL-003', 'ex:Parent', 'Person'],
@@ -71,11 +82,11 @@ describe('MAL-003: an IRI with no scheme', () => {
   });
 
   it('is its own focus when it is a subject, which puts the finding on its line', async () => {
-    expect(found(await quadsOf('<Foo> a owl:Class ; rdfs:subClassOf ex:Animal .'))).toEqual([['MAL-003', 'Foo', 'Foo']]);
+    expect(found(await quadsWithRelativeIris('<rel:Foo> a owl:Class ; rdfs:subClassOf ex:Animal .'))).toEqual([['MAL-003', 'Foo', 'Foo']]);
   });
 
   it("is left out of what the engines get: holosdb refuses the whole graph with one in it, and loads the rest", async () => {
-    const quads = await quadsOf('ex:Parent a owl:Class ; rdfs:subClassOf [ a owl:Restriction ; owl:onProperty <hasChild> ; owl:someValuesFrom ex:Person ] .');
+    const quads = await quadsWithRelativeIris('ex:Parent a owl:Class ; rdfs:subClassOf [ a owl:Restriction ; owl:onProperty <rel:hasChild> ; owl:someValuesFrom ex:Person ] .');
     expect(() => storeWithQuads(quads)).toThrow(/No scheme found/);
     const kept = withoutRelativeIris(quads);
     expect(kept).toHaveLength(quads.length - 1);

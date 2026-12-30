@@ -1,8 +1,8 @@
-import { Parser } from 'n3';
+import { parseOrThrow } from '../rdf/holosStore';
 import { buildOntologyModel } from '../rdf/ontologyModel';
 import { RDF_TYPE } from '../rdf/vocab';
 import { extractPrefixes, sketchQuery, renderSketchTurtle } from './sketch';
-import type { Quad } from 'n3';
+import type { Quad } from '../rdf/rdfjs';
 
 const DEFAULT_IGNORED_PREFIXES = new Set(['rdf', 'rdfs', 'owl', 'xsd', 'xml']);
 
@@ -124,7 +124,7 @@ export function checkUndeclaredTerms(queryText: string, ontologyQuads: Quad[]): 
 
   let sketchQuads: Quad[];
   try {
-    sketchQuads = new Parser().parse(turtle);
+    sketchQuads = parseOrThrow(turtle, 'turtle');
   } catch {
     return [];
   }

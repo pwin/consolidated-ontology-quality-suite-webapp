@@ -1,4 +1,4 @@
-import type { Quad } from 'n3';
+import type { Quad } from '../rdf/rdfjs';
 import { buildOntologyModel, TermKind } from '../rdf/ontologyModel';
 import { expand } from '../rdf/vocab';
 import { findStatementLineRange } from '../language/statementRange';

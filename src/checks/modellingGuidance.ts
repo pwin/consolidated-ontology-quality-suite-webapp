@@ -1,6 +1,6 @@
 import { buildOntologyModel } from '../rdf/ontologyModel';
 import type { ResultRow } from '../types';
-import type { Quad } from 'n3';
+import type { Quad } from '../rdf/rdfjs';
 
 const CATEGORY_SCOPE_NOTE =
   "Often a type can be modeled either as an owl:Class or as a gist:Category. Use the latter if you don't care much about the formal structure of the different types, or if there is a whole hierarchy of types that are going to be managed by a group separate from the ontology developers.";

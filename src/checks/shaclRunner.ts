@@ -1,5 +1,6 @@
 import * as fs from 'node:fs';
-import { DataFactory, Parser, Quad, Writer } from 'n3';
+import { parseOrThrow, serializeQuads } from '../rdf/holosStore';
+import { DataFactory, Quad } from '../rdf/rdfjs';
 import { localName, Registry } from './registryLoader';
 import { renderPathExpression } from './pathExpression';
 import type { ResultRow, Severity } from '../types';
@@ -309,8 +310,8 @@ const SHAPE_SKOLEM_BASE = 'http://ontology-dev-suite.local/shape/';
  * (`checks/registry.py::_resolve_shape_id`, step 4).
  *
  * Walking up needs the reported blank node to be findable in *our* parse of the
- * shapes, and it is not: `_:0_b6` and n3's `_:b6_...` are two parsers' private
- * labels for the same node, and nothing lines them up. Naming the shapes before
+ * shapes, and it is not: the label the validator reports and the label our parse gives
+ * are two parses' private labels for the same node, and nothing lines them up. Naming the shapes before
  * compiling sidesteps the mismatch -- the engine then reports the IRI minted here,
  * which is a key into a map built in the same pass.
  *
@@ -318,7 +319,7 @@ const SHAPE_SKOLEM_BASE = 'http://ontology-dev-suite.local/shape/';
  * the split shapes -- `QUA-001`, `STR-003`, `STY-002` -- are tagged.
  */
 function nameNestedShapes(shapesText: string, registry: Registry): NamedShapes {
-  const quads = new Parser().parse(shapesText);
+  const quads = parseOrThrow(shapesText, 'turtle');
 
   const parentOf = new Map<string, string>();
   const annotated = new Map<string, string>();
@@ -393,34 +394,15 @@ function nameNestedShapes(shapesText: string, registry: Registry): NamedShapes {
 
   // Handed back as N-Triples for the same reason the data graph is: no prefix table
   // to keep in step, and `fromTurtle` reads it, N-Triples being a Turtle subset.
-  const writer = new Writer({ format: 'N-Triples' });
-  writer.addQuads(renamed);
-  let text = '';
-  let failure: Error | undefined;
-  writer.end((err, result) => {
-    if (err) failure = err;
-    else text = result;
-  });
-  if (failure) throw failure;
+  const text = serializeQuads(renamed, 'ntriples', null);
   return { text, checkIdByShapeIri, pathExpressionByShapeIri };
 }
 
 /**
- * N3's Writer in N-Triples mode. Every term is written out in full, so the
- * engine sees the same graph regardless of what prefixes the merged document
- * used -- and blank node labels stay stable across the hand-off.
+ * The quads as N-Triples, written by the engine. Every term is written out in full, so the
+ * validator sees the same graph regardless of what prefixes the merged document used -- and
+ * blank node labels stay stable across the hand-off.
  */
 function toNTriples(quads: Quad[]): string {
-  const writer = new Writer({ format: 'N-Triples' });
-  writer.addQuads(quads);
-  let out = '';
-  let failure: Error | undefined;
-  // The callback form is synchronous for an in-memory writer, which is what
-  // lets runShaclChecks stay synchronous for its callers.
-  writer.end((err, result) => {
-    if (err) failure = err;
-    else out = result;
-  });
-  if (failure) throw failure;
-  return out;
+  return serializeQuads(quads, 'ntriples', null);
 }

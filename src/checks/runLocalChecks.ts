@@ -1,7 +1,7 @@
 import * as fs from 'node:fs';
 import * as path from 'node:path';
 import * as vscode from 'vscode';
-import { Quad } from 'n3';
+import { Quad } from '../rdf/rdfjs';
 import { readOntologyDocument } from '../rdf/parseDocument';
 import { resolveImports } from '../ontology/resolveImports';
 import { checksNotIn, loadRegistry, Registry, runnableCheckIds } from './registryLoader';

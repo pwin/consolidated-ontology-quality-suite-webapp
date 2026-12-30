@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { DataFactory, type Quad } from 'n3';
+import { DataFactory, termEquals, type Quad } from './rdfjs';
 import { blankNodesApartFrom } from './blankNodeLabels';
 import { parseRdf, serializeRdf } from './serialization';
 
@@ -31,12 +31,12 @@ describe('blankNodesApartFrom', () => {
     const second = someRestriction('WaterTank', 'isPartOf', 'Enclosure');
 
     const merged = (await parseRdf(file + (await appended(second)), 'turtle')).quads;
-    expect(merged.filter((q) => q.predicate.equals(owl('onProperty')))).toHaveLength(2);
-    expect(new Set(merged.filter((q) => q.predicate.equals(owl('onProperty'))).map((q) => q.subject.value)).size).toBe(1);
+    expect(merged.filter((q) => termEquals(q.predicate, owl('onProperty')))).toHaveLength(2);
+    expect(new Set(merged.filter((q) => termEquals(q.predicate, owl('onProperty'))).map((q) => q.subject.value)).size).toBe(1);
 
     file += await appended(blankNodesApartFrom(second, file));
     const kept = (await parseRdf(file, 'turtle')).quads;
-    const onProperty = kept.filter((q) => q.predicate.equals(owl('onProperty')));
+    const onProperty = kept.filter((q) => termEquals(q.predicate, owl('onProperty')));
     expect(new Set(onProperty.map((q) => q.subject.value)).size).toBe(2);
   });
 

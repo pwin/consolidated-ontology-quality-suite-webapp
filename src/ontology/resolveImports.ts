@@ -1,7 +1,7 @@
 import * as fs from 'node:fs/promises';
 import type { Dirent } from 'node:fs';
 import * as path from 'node:path';
-import { Quad } from 'n3';
+import { Quad } from '../rdf/rdfjs';
 import { readOntologyDocument } from '../rdf/parseDocument';
 import { OWL_IMPORTS, OWL_ONTOLOGY, OWL_VERSION_IRI, RDF_TYPE } from '../rdf/vocab';
 import type { ImportResolution } from '../types';

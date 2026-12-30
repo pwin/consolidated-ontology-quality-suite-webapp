@@ -1,5 +1,6 @@
 import { describe, expect, it, beforeEach, vi } from 'vitest';
-import type { Literal, Quad } from 'n3';
+import { termEquals } from '../rdf/rdfjs';
+import type { Literal, Quad } from '../rdf/rdfjs';
 import { runModellingGuidance } from '../checks/modellingGuidance';
 import {
   ontology,
@@ -266,7 +267,7 @@ describe('patterns: someOnly and asSubclasses', () => {
     ]);
     const cover = quads.find((q) => q.subject.value === `${ZOO}Animal` && q.predicate.value === RDFS_SUBCLASS_OF)!;
     expect(cover.object.termType).toBe('BlankNode');
-    expect(quads.some((q) => q.subject.equals(cover.object) && q.predicate.value === `${OWL}unionOf`)).toBe(true);
+    expect(quads.some((q) => termEquals(q.subject, cover.object) && q.predicate.value === `${OWL}unionOf`)).toBe(true);
   });
 
   it('asSubclasses writes nothing more than asked for', () => {
@@ -361,8 +362,8 @@ describe('0.15: individuals, property axioms, datatypes and references', () => {
   const list = (quads: Quad[], head: Quad['object']): Quad['object'][] => {
     const items: Quad['object'][] = [];
     for (let node = head; node.value !== `${RDF}nil`; ) {
-      items.push(quads.find((q) => q.subject.equals(node) && q.predicate.value === `${RDF}first`)!.object);
-      node = quads.find((q) => q.subject.equals(node) && q.predicate.value === `${RDF}rest`)!.object;
+      items.push(quads.find((q) => termEquals(q.subject, node) && q.predicate.value === `${RDF}first`)!.object);
+      node = quads.find((q) => termEquals(q.subject, node) && q.predicate.value === `${RDF}rest`)!.object;
     }
     return items;
   };
@@ -495,13 +496,13 @@ describe('0.15: individuals, property axioms, datatypes and references', () => {
       const facetsOf = (property: string) => {
         const range = quads.find((q) => q.subject.value === `${ZOO}${property}` && q.predicate.value === `${RDFS}range`)!.object;
         expect(range.termType).toBe('BlankNode');
-        const on = (p: string) => quads.filter((q) => q.subject.equals(range) && q.predicate.value === p).map((q) => short(q.object.value));
+        const on = (p: string) => quads.filter((q) => termEquals(q.subject, range) && q.predicate.value === p).map((q) => short(q.object.value));
         expect(on(`${RDF}type`)).toEqual(['rdfs:Datatype']);
-        const restrictions = quads.find((q) => q.subject.equals(range) && q.predicate.value === `${OWL}withRestrictions`)!.object;
+        const restrictions = quads.find((q) => termEquals(q.subject, range) && q.predicate.value === `${OWL}withRestrictions`)!.object;
         return [
           on(`${OWL}onDatatype`)[0],
           ...list(quads, restrictions).map((node) => {
-            const facet = quads.find((q) => q.subject.equals(node))!;
+            const facet = quads.find((q) => termEquals(q.subject, node))!;
             return `${short(facet.predicate.value)} "${facet.object.value}"^^${short((facet.object as Literal).datatype.value)}`;
           }),
         ];
@@ -585,7 +586,7 @@ describe('inverse: a restriction on the inverse of a property', () => {
     const { quads } = build();
     const onProperty = quads.find((q) => q.predicate.value === `${OWL}onProperty`)!.object;
     expect(onProperty.termType).toBe('BlankNode');
-    expect(quads.filter((q) => q.subject.equals(onProperty)).map((q) => [q.predicate.value, q.object.value])).toEqual([[`${OWL}inverseOf`, `${ZOO}hasPart`]]);
+    expect(quads.filter((q) => termEquals(q.subject, onProperty)).map((q) => [q.predicate.value, q.object.value])).toEqual([[`${OWL}inverseOf`, `${ZOO}hasPart`]]);
   });
 
   it('is not a named inverse, so Local Checks gives it no MDL-001 hint', () => {

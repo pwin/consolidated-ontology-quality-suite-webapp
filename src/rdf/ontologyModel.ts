@@ -1,4 +1,4 @@
-import { Quad } from 'n3';
+import { Quad } from './rdfjs';
 import {
   OWL_ANNOTATION_PROPERTY,
   OWL_CLASS,

@@ -3,7 +3,7 @@ import * as path from 'node:path';
 import * as fs from 'node:fs/promises';
 import { fork } from 'node:child_process';
 import * as vscode from 'vscode';
-import { DataFactory, Quad } from 'n3';
+import { DataFactory, Quad } from '../rdf/rdfjs';
 import * as esbuild from 'esbuild';
 import { serializeRdf } from '../rdf/serialization';
 import { blankNodesApartFrom } from '../rdf/blankNodeLabels';

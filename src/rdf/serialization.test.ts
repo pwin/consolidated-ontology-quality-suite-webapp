@@ -104,7 +104,7 @@ describe('RDF/XML through the engine parser', () => {
     expect(reparsed.quads).toHaveLength(originalQuads.length);
   });
 
-  it('reports the prefixes the document declares, and hands back n3 terms', async () => {
+  it('reports the prefixes the document declares, and hands back rdf-js terms with `equals`', async () => {
     const { quads, prefixes, errors } = await parseRdf(RDFXML, 'rdfxml');
     expect(errors).toEqual([]);
     expect(prefixes).toEqual({ rdf: 'http://www.w3.org/1999/02/22-rdf-syntax-ns#', ex: 'http://example.org/t#' });

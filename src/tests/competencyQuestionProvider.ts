@@ -1,7 +1,7 @@
 import * as path from 'node:path';
 import * as vscode from 'vscode';
 import { readOntologyDocument } from '../rdf/parseDocument';
-import { emptyStore, HolosStore } from '../rdf/holosStore';
+import { emptyStore, HolosStore, serializeQuads } from '../rdf/holosStore';
 import { resolveImports } from '../ontology/resolveImports';
 
 interface CqDirectives {
@@ -144,8 +144,8 @@ export class CompetencyQuestionProvider implements vscode.Disposable {
 }
 
 
-async function loadQuads(targetPaths: string[]): Promise<import('n3').Quad[]> {
-  const allQuads: import('n3').Quad[] = [];
+async function loadQuads(targetPaths: string[]): Promise<import('../rdf/rdfjs').Quad[]> {
+  const allQuads: import('../rdf/rdfjs').Quad[] = [];
   for (const filePath of targetPaths) {
     try {
       const bytes = await vscode.workspace.fs.readFile(vscode.Uri.file(filePath));
@@ -186,14 +186,6 @@ function parseDirectives(text: string): CqDirectives {
   return directives;
 }
 
-function serializeQuadsAsNTriples(quads: import('n3').Quad[]): string {
-   
-  const { Writer } = require('n3') as typeof import('n3');
-  const writer = new Writer({ format: 'N-Triples' });
-  writer.addQuads(quads);
-  let out = '';
-  writer.end((_err, result) => {
-    out = result;
-  });
-  return out;
+function serializeQuadsAsNTriples(quads: import('../rdf/rdfjs').Quad[]): string {
+  return serializeQuads(quads, 'ntriples', null);
 }

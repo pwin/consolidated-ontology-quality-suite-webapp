@@ -33,7 +33,7 @@ export interface ParseError {
 }
 
 export interface ParseResult {
-  quads: import('n3').Quad[];
+  quads: import('../rdfjs').Quad[];
   prefixes: Record<string, string>;
   errors: ParseError[];
 }

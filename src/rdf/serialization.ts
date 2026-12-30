@@ -1,5 +1,5 @@
 import * as path from 'node:path';
-import type { Quad } from 'n3';
+import type { Quad } from './rdfjs';
 import { FORMATS, RdfFormat, ParseResult } from './formats/types';
 import { parseN3Family, serializeN3Family, isN3Family } from './formats/n3Family';
 import { parseRdfXml, serializeRdfXml } from './formats/rdfxml';
