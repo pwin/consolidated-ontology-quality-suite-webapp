@@ -1,5 +1,28 @@
 # Changelog
 
+## 0.20.3
+
+`semops-wasm-node` moves from 0.39.1 to 0.39.2, the release SemOps System's `versions.toml` names
+for every consumer.
+
+**VOC-001 counts the built-in datatypes as declared** (pwin/SemopsSystem#186). RDF's and OWL 2's
+datatypes (the XSD datatypes RDF 1.2 Concepts lists, `rdf:langString`, `rdf:dirLangString`,
+`rdf:HTML`, `rdf:XMLLiteral`, `rdf:JSON`, `rdf:PlainLiteral`, `owl:real` and `owl:rational`), and
+`rdfs:Literal`, `rdfs:Resource`, `owl:Thing` and `owl:Nothing`, need no declaration. A vocabulary
+that declared one XSD datatype (`xsd:date a rdfs:Datatype`) made `xsd:` a namespace the graph knew,
+and then every `rdfs:range xsd:string` was reported. The extension's VOC-001 is its own, in
+`vocabularyChecks.ts`, and now carries the same list as `semops check` from SemOps System 0.39.2.
+A misspelt datatype, `xsd:integr`, is still reported.
+
+**CONSTRUCT writes each triple once** (pwin/SemopsSystem#183, pwin/SemopsSystem#156). 0.39.1's
+HOLOS wrote a triple with a triple term in its object once per solution, and past about a million
+triples could write one it had written before. The registry's checks build no triple terms and
+none comes near a million triples, so Local Checks reports what it did. A competency question that
+CONSTRUCTs a triple term now gets each triple once.
+
+0.39.2's other fixes do not reach the extension: prefix-alignment (pwin/SemopsSystem#184) is a
+`semops` command, and the integer types (pwin/SemopsSystem#154) are in the Python binding.
+
 ## 0.20.2
 
 `semops-wasm-node` moves from 0.39.0 to 0.39.1, the release SemOps System's `versions.toml` names
