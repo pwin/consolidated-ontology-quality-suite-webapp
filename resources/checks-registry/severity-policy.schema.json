@@ -201,15 +201,15 @@
         },
         "REA-020": {
           "$ref": "#/definitions/target",
-          "description": "Ontology found inconsistent by an external DL reasoner. Declared Violation."
+          "description": "Ontology found inconsistent by OWL2 reasoning. Declared Violation."
         },
         "REA-021": {
           "$ref": "#/definitions/target",
-          "description": "Class found unsatisfiable by an external DL reasoner. Declared Violation."
+          "description": "Class found unsatisfiable by OWL2 reasoning. Declared Violation."
         },
         "REA-022": {
           "$ref": "#/definitions/target",
-          "description": "External DL reasoner unavailable -- only owlrl-based checks ran. Declared Info."
+          "description": "OWL2 DL reasoning incomplete -- some questions left undecided. Declared Info."
         },
         "STR-001": {
           "$ref": "#/definitions/target",
