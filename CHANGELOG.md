@@ -1,5 +1,17 @@
 # Changelog
 
+## 0.20.1
+
+`semops-wasm-node` moves from 0.38.0 to 0.39.0, the release SemOps System's `versions.toml` names
+for every consumer.
+
+**Nothing the extension runs on changed.** 0.39.0 lets a project choose the checks it runs by id,
+and bring its own registry, queries and shapes, from the command line and from Python
+(pwin/SemopsSystem#177). The wasm package's code, HOLOS and the SHACL engine are unchanged from
+0.38.0. The check library under them was reorganised for that selection, and with no selection it
+runs every check, as before. So Local Checks reports what it did on 0.20.0, and the extension's
+tests say so.
+
 ## 0.20.0
 
 `semops-wasm-node` moves from 0.37.2 to 0.38.0. One thing it changes reaches the extension:
