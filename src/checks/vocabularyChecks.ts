@@ -47,6 +47,44 @@ const TERM_REFERENCING_OBJECT_PREDICATES = new Set([
   SH_PATH,
 ]);
 
+const XSD = 'http://www.w3.org/2001/XMLSchema#';
+
+/** The XSD datatypes RDF 1.2 Concepts (section 5.1) lists as usable in RDF, which take in OWL 2's datatype map. */
+const XSD_DATATYPES = new Set([
+  'string', 'boolean', 'decimal', 'integer', 'double', 'float', 'date', 'time', 'dateTime',
+  'dateTimeStamp', 'gYear', 'gMonth', 'gDay', 'gYearMonth', 'gMonthDay', 'duration',
+  'yearMonthDuration', 'dayTimeDuration', 'byte', 'short', 'int', 'long', 'unsignedByte',
+  'unsignedShort', 'unsignedInt', 'unsignedLong', 'positiveInteger', 'nonNegativeInteger',
+  'negativeInteger', 'nonPositiveInteger', 'hexBinary', 'base64Binary', 'anyURI', 'language',
+  'normalizedString', 'token', 'NMTOKEN', 'Name', 'NCName',
+]);
+
+/** Built in, so declared without being declared: RDF's own datatypes, OWL 2's, and the classes the standard vocabularies define that ontologies point at. */
+const BUILT_IN = new Set([
+  'http://www.w3.org/1999/02/22-rdf-syntax-ns#langString',
+  'http://www.w3.org/1999/02/22-rdf-syntax-ns#dirLangString',
+  'http://www.w3.org/1999/02/22-rdf-syntax-ns#HTML',
+  'http://www.w3.org/1999/02/22-rdf-syntax-ns#XMLLiteral',
+  'http://www.w3.org/1999/02/22-rdf-syntax-ns#JSON',
+  'http://www.w3.org/1999/02/22-rdf-syntax-ns#PlainLiteral',
+  'http://www.w3.org/2000/01/rdf-schema#Literal',
+  'http://www.w3.org/2000/01/rdf-schema#Resource',
+  'http://www.w3.org/2002/07/owl#real',
+  'http://www.w3.org/2002/07/owl#rational',
+  'http://www.w3.org/2002/07/owl#Thing',
+  'http://www.w3.org/2002/07/owl#Nothing',
+]);
+
+/**
+ * Whether `iri` is built into RDF, RDFS or OWL 2, so nothing has to declare it. A vocabulary that
+ * declares one XSD datatype (`xsd:date a rdfs:Datatype`) makes `xsd:` a namespace the graph knows,
+ * and then every `rdfs:range xsd:string` used to be reported (pwin/SemopsSystem#186). The same list
+ * as SemOps System's `semops check`. A misspelt datatype, `xsd:integr`, is still reported.
+ */
+function builtIn(iri: string): boolean {
+  return BUILT_IN.has(iri) || (iri.startsWith(XSD) && XSD_DATATYPES.has(iri.slice(XSD.length)));
+}
+
 function namespaceOf(iri: string): string {
   const idx = Math.max(iri.lastIndexOf('#'), iri.lastIndexOf('/'));
   return idx >= 0 ? iri.slice(0, idx + 1) : iri;
@@ -75,7 +113,8 @@ function namespaceOf(iri: string): string {
  * left alone rather than flooded with false positives for perfectly normal external references.
  * rdf:/rdfs:/owl:/sh:/skos:/xsd: are excluded the same way, automatically: no ontology declares
  * e.g. `owl:Class a owl:Class` itself, so those namespaces never accumulate any declared terms
- * to become "known" in the first place.
+ * to become "known" in the first place. Some vocabularies do declare an XSD datatype, though, so
+ * the datatypes RDF and OWL 2 build in count as declared wherever they are used (`builtIn`).
  */
 export function runVocabularyChecks(quads: Quad[]): ResultRow[] {
   const model = buildOntologyModel(quads);
@@ -88,7 +127,7 @@ export function runVocabularyChecks(quads: Quad[]): ResultRow[] {
 
   const flag = (subj: string, pred: string, usedIri: string): void => {
     if (usedIri.startsWith('_:')) return; // blank nodes are never "vocabulary"
-    if (declaredIris.has(usedIri)) return;
+    if (declaredIris.has(usedIri) || builtIn(usedIri)) return;
     if (!knownNamespaces.has(namespaceOf(usedIri))) return; // no closed-world knowledge of this namespace -- don't guess
     const key = `${subj}|${pred}|${usedIri}`;
     if (seen.has(key)) return;

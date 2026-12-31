@@ -73,6 +73,32 @@ describe('runVocabularyChecks', () => {
     expect(runVocabularyChecks(quads)).toEqual([]);
   });
 
+  it('counts the built-in datatypes as declared, even where the graph declares an XSD term (SemopsSystem#186)', () => {
+    const XSD = 'http://www.w3.org/2001/XMLSchema#';
+    const RDFS = 'http://www.w3.org/2000/01/rdf-schema#';
+    const OWL = 'http://www.w3.org/2002/07/owl#';
+    const quads = [
+      // A vocabulary that declares one XSD datatype makes xsd: a namespace the graph knows.
+      quad(namedNode(`${XSD}date`), namedNode(RDF_TYPE), namedNode(`${RDFS}Datatype`)),
+      quad(namedNode(`${EX}name`), namedNode(RDF_TYPE), namedNode(`${OWL}DatatypeProperty`)),
+      quad(namedNode(`${EX}name`), namedNode(`${RDFS}range`), namedNode(`${XSD}string`)),
+      quad(namedNode(`${EX}label`), namedNode(RDF_TYPE), namedNode(`${OWL}DatatypeProperty`)),
+      quad(namedNode(`${EX}label`), namedNode(`${RDFS}range`), namedNode('http://www.w3.org/1999/02/22-rdf-syntax-ns#langString')),
+      quad(namedNode(`${EX}any`), namedNode(RDF_TYPE), namedNode(`${OWL}DatatypeProperty`)),
+      quad(namedNode(`${EX}any`), namedNode(`${RDFS}range`), namedNode(`${RDFS}Literal`)),
+    ];
+    expect(runVocabularyChecks(quads)).toEqual([]);
+
+    const typo = [
+      ...quads,
+      quad(namedNode(`${EX}count`), namedNode(RDF_TYPE), namedNode(`${OWL}DatatypeProperty`)),
+      quad(namedNode(`${EX}count`), namedNode(`${RDFS}range`), namedNode(`${XSD}integr`)),
+    ];
+    const rows = runVocabularyChecks(typo);
+    expect(rows).toHaveLength(1);
+    expect(rows[0]).toMatchObject({ checkId: 'VOC-001', value: `${XSD}integr` });
+  });
+
   it('dedupes repeated occurrences of the same (subject, predicate, undeclared term) triple', async () => {
     const mergedQuads = await loadClinicQuads();
     const sameTypoTwice = [
