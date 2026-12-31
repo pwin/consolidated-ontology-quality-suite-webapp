@@ -1,5 +1,22 @@
 # Changelog
 
+## 0.20.2
+
+`semops-wasm-node` moves from 0.39.0 to 0.39.1, the release SemOps System's `versions.toml` names
+for every consumer.
+
+**REA-020 to REA-022 read as the reasoning that reports them** (pwin/SemopsSystem#188). The
+registry wrote them for an external DL reasoner. The Ontology Quality Suite's default reasons with
+SemOps System's own OWL 2 reasoning from its 0.35.0, so their titles, descriptions and remediation
+now describe both. The extension's copy of the registry follows SemOps System's and the suite's,
+character for character, and so do the three checks' entries in `severity-policy.schema.json`,
+whose REA-022 still said "only owlrl-based checks ran". The extension runs none of the three
+(`registryCoverage.test.ts` says why), so no finding here changes.
+
+0.39.1's other fix, two unlisted checks' `UNMAPPED` findings merging in `semops check`
+(pwin/SemopsSystem#187), does not reach the extension, which keeps a query's own check name when
+the registry has no entry for it.
+
 ## 0.20.1
 
 `semops-wasm-node` moves from 0.38.0 to 0.39.0, the release SemOps System's `versions.toml` names

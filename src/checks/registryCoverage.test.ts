@@ -33,12 +33,14 @@ const REGISTRY_DIR = path.resolve(__dirname, '../../resources/checks-registry');
  * reading the same registry in the first place.
  */
 const CLI_ONLY = [
-  // A full OWL2 DL reasoner (HermiT/Pellet via owlready2). The in-process tier is
-  // HOLOS's OWL 2 RL closure: sound, not complete for OWL 2 DL, and it cannot answer
-  // "is this ontology consistent" or "is this class satisfiable" in general.
+  // OWL 2 reasoning: in the Python CLI, SemOps System's OWL 2 bounds and EL
+  // classification (from suite 0.35.0), or a full DL reasoner asked for by name. The
+  // in-process tier here is HOLOS's OWL 2 RL closure: sound, not complete for OWL 2 DL,
+  // and it cannot answer "is this ontology consistent" or "is this class satisfiable"
+  // in general.
   'REA-020', 'REA-021',
-  // "No external DL reasoner was available" -- a statement about the Python CLI's
-  // environment. Nothing here has an external reasoner to miss.
+  // What that reasoning left undecided, or that a DL reasoner asked for could not run.
+  // Nothing here runs the reasoning, so there is nothing to leave undecided.
   'REA-022',
   // OWL2 profile membership. This extension *computes* EL/QL/RL membership, in
   // rdf/expressivity.ts behind Show Metrics & DL Expressivity, but does not report
